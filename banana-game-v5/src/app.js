@@ -11,7 +11,7 @@ import { isLocalOnly } from './store.js';
 import * as FX from './fx.js';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٢٨ نوفمبر ٢٠٢٦';
+const APP_DATE = '٢٨ نوفمبر ٢٠٢٦ (٢)';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -528,8 +528,8 @@ function roundsPicker(scope, rounds, editable) {
   rounds = validRounds(rounds);
   if (!editable) return `<div class="rp ro">${rounds.map((k, i) => `<span><b>${AR[i]}</b>${RKINDS.find((x) => x[0] === k)[1]}</span>`).join('')}</div>`;
   return `<div class="rp">
-    <div class="rp-count">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button data-rc="${scope}|${n}" aria-pressed="${rounds.length === n}">${AR[n - 1]}</button>`).join('')}</div>
-    ${rounds.map((k, i) => `<div class="rp-row"><span class="rp-n">الجولة ${AR[i]}</span><div class="seg rp-seg">${RKINDS.map(([v, l]) => `<button data-rk="${scope}|${i}|${v}" aria-pressed="${v === k}">${l}</button>`).join('')}</div></div>`).join('')}
+    <div class="rp-count">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button class="stn sq" data-rc="${scope}|${n}" aria-pressed="${rounds.length === n}"><span>${AR[n - 1]}</span></button>`).join('')}</div>
+    ${rounds.map((k, i) => `<div class="rp-row"><span class="rp-n">الجولة ${AR[i]}</span><div class="seg rp-seg">${RKINDS.map(([v, l]) => `<button class="stn lf" data-rk="${scope}|${i}|${v}" aria-pressed="${v === k}"><span>${l}</span></button>`).join('')}</div></div>`).join('')}
   </div>`;
 }
 function setRounds(scope, rounds) {
@@ -538,7 +538,7 @@ function setRounds(scope, rounds) {
 }
 
 function seg(name, options, value) {
-  return `<div class="seg" role="group">${options.map(([v, label]) => `<button data-seg="${name}" data-val="${esc(JSON.stringify(v))}" aria-pressed="${v === value}">${label}</button>`).join('')}</div>`;
+  return `<div class="seg" role="group">${options.map(([v, label]) => `<button class="stn" data-seg="${name}" data-val="${esc(JSON.stringify(v))}" aria-pressed="${v === value}"><span>${label}</span></button>`).join('')}</div>`;
 }
 
 const ICON = {
@@ -586,7 +586,7 @@ function renderHome() {
     <div class="me-row"><button class="avatar pick-av ${myFrame() ? 'framed' : ''}" data-sheet="avatar" aria-label="غيّر صورتك">${avatarInner(myAvatar())}${frameHTML(myFrame())}<i class="pen">✎</i></button>
     <div class="field" style="flex:1"><span class="ribbon wdy">اسمك في اللعبة</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك"></div></div>${ui.sheet === 'avatar' ? avatarSheet() : ui.sheet === 'gift' ? giftSheet() : ui.sheet === 'owner' ? ownerSheet() : ''}
     <button class="plank wood" data-go="online">العب مع صحابك</button>
-    <button class="plank teal" data-go="bots">العب ضد الروبوتات</button>
+    <button class="plank cheese" data-go="bots">العب ضد الروبوتات</button>
     <button class="plank cream ${LS.get('learned') ? '' : 'pulse'}" data-go="rules">${LS.get('learned') ? 'ازاي ألعب؟' : 'أول مرة؟ اتعلم تلعب 🍌'}</button>
     <div class="ver">آخر تحديث: ${APP_DATE}</div>
     <button class="round snd-home" data-ui="sound" aria-label="${soundOn() ? 'اقفل الصوت' : 'شغّل الصوت'}">${soundOn() ? ICON.snd : ICON.mute}</button>`, { photo: true, cls: 'home' });
@@ -604,7 +604,7 @@ function renderBotSetup() {
       <div class="field"><span class="ribbon">الوقت</span>${seg('timed', [[true, '١٥ ثانية للدور'], [false, 'مفتوح']], s.timed)}</div>
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('b', s.rounds, true)}</div>
     </div>
-    <button class="plank gold signbtn" data-act-ui="start-bots">ابدأ</button>`);
+    <button class="plank stngo" data-act-ui="start-bots"><span>ابدأ</span></button>`);
 }
 
 function renderRules() {
@@ -624,7 +624,7 @@ function renderCards() {
 
 function renderOnline() {
   if (isLocalOnly() && !/localnet/.test(location.search)) {
-    $app.innerHTML = screen(`${backBtn('home')}<div class="board"><p style="margin:0">اللعب أونلاين هيشتغل أول ما نربط السيرفر. جرّب ضد الروبوتات.</p></div><button class="plank teal" data-go="bots">العب ضد الروبوتات</button>`);
+    $app.innerHTML = screen(`${backBtn('home')}<div class="board"><p style="margin:0">اللعب أونلاين هيشتغل أول ما نربط السيرفر. جرّب ضد الروبوتات.</p></div><button class="plank cheese" data-go="bots">العب ضد الروبوتات</button>`);
     return;
   }
   $app.innerHTML = screen(`
@@ -634,7 +634,7 @@ function renderOnline() {
     <div class="board" style="display:flex;flex-direction:column;gap:10px">
       ${ui.inviteCode ? `<div class="field"><span class="ribbon">اسمك في اللعبة</span><input id="nm" maxlength="14" value="${esc(ui.name || '')}" placeholder="مثلاً: محمد" aria-label="اسمك"></div>` : ''}
       <div class="field"><span class="ribbon">${ui.inviteCode ? 'كود الأوضة اللي اتبعتلك' : 'أو ادخل بكود أوضة'}</span><input id="code" inputmode="numeric" maxlength="6" placeholder="مثلاً 4821" aria-label="كود الأوضة" value="${esc(ui.inviteCode || '')}"></div>
-      <button class="plank teal" data-act-ui="join-room">ادخل</button>
+      <button class="plank ice" data-act-ui="join-room">ادخل</button>
     </div>
     ${ui.error ? `<p class="err">${esc(ui.error)}</p>` : ''}`);
 }
@@ -685,7 +685,7 @@ function renderLobby() {
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('l', s.rounds, true)}</div>
     </div>` : `<div class="board" style="display:flex;flex-direction:column;gap:8px"><p class="hint" style="margin:0">${s.mode === 'team' ? 'زوجي' : 'فردي'} — ${s.timed ? '١٥ ثانية للدور' : 'وقت مفتوح'}. مستنيين صاحب الأوضة يبدأ.</p>${roundsPicker('l', s.rounds, false)}</div>`}
     <div style="display:flex;flex-direction:column;gap:10px">${list.join('')}</div>
-    ${isHost ? `<button class="plank gold signbtn" data-lobby="start" ${full ? '' : 'disabled'}>ابدأ</button>` : ''}
+    ${isHost ? `<button class="plank stngo" data-lobby="start" ${full ? '' : 'disabled'}><span>ابدأ</span></button>` : ''}
     ${ui.error ? `<p class="err">${esc(ui.error)}</p>` : ''}`);
 }
 
@@ -927,7 +927,8 @@ function effectNote(name) {
   return '';
 }
 
-const ccOf = (card) => `style="--cc:${CARD_INFO[card].color};--oc:${CARD_INFO[card].color}"`;
+const ccOf = (card) => (CARD_INFO[card] && CARD_INFO[card].color ? `data-cc="${card}"` : '');
+const hasCC = (card) => !!(CARD_INFO[card] && CARD_INFO[card].color);
 function boardOrSheet() {
   if (ui.gated && !['menu', 'scores', 'rules-mini', 'learn', 'table'].includes(ui.sheet)) return '';
   const h = sheetHTML();
@@ -969,7 +970,7 @@ function sheetHTML() {
       if (x.plus > 0) opts.push(`<button class="opt" data-gr="${x.id}|plus"><b>شيل +5 من الخانة ${pos(x.id)}</b></button>`);
       if (x.frozen) opts.push(`<button class="opt" data-gr="${x.id}|freeze"><b>فك التجميد من الخانة ${pos(x.id)}</b></button>`);
     }
-    return `<div class="sheet-bg"><div class="sheet sheet-dark" ${ccOf('guard')}><div class="plate"><h2>استخدم Guard</h2><p>ده هيبقى دورك كله. بعدها هتضغط على كارت الـ Guard بتاعك، ولو طلع مش Guard هتلبس آخر كارت على الأرض.</p></div><div class="opts same">${opts.join('')}<button class="plank cream" data-ui="gr1">رجوع</button></div></div></div>`;
+    return `<div class="sheet-bg"><div class="sheet sheet-dark" ${ccOf('guard')}><div class="plate"><h2>استخدم Guard</h2></div><p class="psub">ده هيبقى دورك كله. بعدها هتضغط على كارت الـ Guard بتاعك، ولو طلع مش Guard هتلبس آخر كارت على الأرض.</p><div class="opts same">${opts.join('')}<button class="plank cream" data-ui="gr1">رجوع</button></div></div></div>`;
   }
   if (p.kind === 'hold') return '';
   if (p.kind === 'extra') {
@@ -980,14 +981,13 @@ function sheetHTML() {
     const mate = v.players.find((x) => x.id !== ui.me && x.team === meP().team);
     const owner = p.owner === ui.me;
     return `<div class="sheet-bg"><div class="sheet sheet-dark" ${ccOf(p.card)}>
-      <div class="plate"><h2>${cardName(p.card)}: مين ينفذ؟</h2>
-      <p>${owner ? 'إنت رميت الكارت.' : `${esc(pname(p.owner))} رمى الكارت.`} اللي ينفذ بينفذه على كروته هو. لو اختلفتوا، صاحب الكارت هو اللي ينفذ.</p></div>
+      <div class="plate"><h2>${cardName(p.card)}: مين ينفذ؟</h2></div><p class="psub">${owner ? 'إنت رميت الكارت.' : `${esc(pname(p.owner))} رمى الكارت.`} اللي ينفذ بينفذه على كروته هو. لو اختلفتوا، صاحب الكارت هو اللي ينفذ.</p>
       <div class="float-wrap"><div class="float-card small">${cardSVG(p.card)}</div></div>
-      <div class="row"><button class="plank gl" style="--cc:var(--oc);--ct:#fff" data-delegate="${ui.me}">أنا</button><button class="plank cream" data-delegate="${mate.id}">${esc(mate.name)}</button></div>
+      <div class="row"><button class="plank ${hasCC(p.card) ? `gem g-${p.card}` : 'gold'}" data-delegate="${ui.me}">أنا</button><button class="plank cream" data-delegate="${mate.id}">${esc(mate.name)}</button></div>
     </div></div>`;
   }
   if (p.kind === 'target' && p.spec.type === 'option') {
-    return `<div class="sheet-bg"><div class="sheet sheet-dark" ${ccOf('choose')}><div class="plate"><h2>Choose: اختار أمر</h2></div><div class="opts same">
+    return `<div class="sheet-bg"><div class="sheet"><div class="plate"><h2>Choose<br>اختار أمر</h2></div><div class="opts same redopts">
       ${p.spec.options.map((o) => `<button class="opt" data-option="${o}"><b>${OPTION_AR[o][0]}</b><span>${OPTION_AR[o][1]}</span></button>`).join('')}
     </div></div></div>`;
   }
@@ -996,7 +996,7 @@ function sheetHTML() {
     const pos = (sid) => me.slots.findIndex((s) => s.id === sid) + 1;
     const label = { card: (o) => `ارمي الكارت رقم ${pos(o.slotId)}`, plus: (o) => `شيل +5 من الخانة ${pos(o.slotId)}`, freeze: (o) => `فك التجميد من الخانة ${pos(o.slotId)}` };
     const isGuard = p.step === 'guardFix';
-    return `<div class="sheet-bg"><div class="sheet sheet-dark" ${ccOf(isGuard ? 'guard' : 'clear')}><div class="plate"><h2>${isGuard ? 'Guard' : 'Clear'}</h2><p>${isGuard ? 'اختار تشيل +5 أو التجميد من واحدة من خاناتك.' : 'ارمي أي كارت من كروتك، أو شيل +5 أو تجميد من خاناتك.'}</p></div><div class="opts same">
+    return `<div class="sheet-bg"><div class="sheet sheet-dark" ${ccOf(isGuard ? 'guard' : 'clear')}><div class="plate"><h2>${isGuard ? 'Guard' : 'Clear'}</h2></div><p class="psub">${isGuard ? 'اختار تشيل +5 أو التجميد من واحدة من خاناتك.' : 'ارمي أي كارت من كروتك، أو شيل +5 أو تجميد من خاناتك.'}</p><div class="opts same">
       ${p.spec.options.map((o) => `<button class="opt" data-clear="${o.slotId}|${o.what}"><b>${label[o.what](o)}</b></button>`).join('')}
     </div></div></div>`;
   }
@@ -1018,8 +1018,8 @@ function boardWrap(title, body, { close = false, sub = '' } = {}) {
 function teamTag(v, p) { return v.mode === 'team' ? `<span class="ribbon ${p.team === 0 ? 'sky' : 'pink'}">${p.team === 0 ? 'فريق أ' : 'فريق ب'}</span>` : ''; }
 
 // Every player has a colour on the score boards.
-const PCOL = [['#ffc21a', '#7a2508'], ['#24aee8', '#fff'], ['#45b33c', '#fff'], ['#9b4fe0', '#fff']];
-const pcol = (p) => { const i = Math.max(0, ui.view.players.findIndex((x) => x.id === p.id)) % 4; return `style="--cc:${PCOL[i][0]};--ct:${PCOL[i][1]}"`; };
+const PCOL = ['yellow', 'blue', 'green', 'purple'];
+const pcol = (p) => `data-g="${PCOL[Math.max(0, ui.view.players.findIndex((x) => x.id === p.id)) % 4]}"`;
 const meName = (p) => (p.id === ui.me ? 'إنت' : esc(p.name));
 
 // One player's whole game: score and cards of every round.
@@ -1030,12 +1030,12 @@ function playerRounds(p) {
     const h = hands[r] || {};
     const pk = planOf(v)[r];
     const label = r < planOf(v).length ? `الجولة ${RN[r]}${KIND_SHORT[pk] ? ` (${KIND_SHORT[pk]})` : ''}` : 'جولة فاصلة';
-    return `<div class="prow-box gl ${h.win ? 'win' : ''}" ${pcol(p)}>
+    return `<div class="prow-box gem ${h.win ? 'win' : ''}" ${pcol(p)}>
       <div class="rtop"><b class="rlabel">${label}</b>${h.win ? '<span class="chip gold">كسب 👑</span>' : ''}<span class="chip">كروته <b>${h.sum ?? '·'}</b></span><span class="chip dark">السكور <b>${sc}</b></span></div>
       ${h.slots ? miniHand(h.slots) : ''}
     </div>`;
   }).join('') || '<p class="wb-hint">لسه مفيش جولات خلصت</p>';
-  return `<div class="prow gl" ${pcol(p)}>${avatarHTML(p.id, {}, p.av, p.fr)}<div class="pn2"><b>${meName(p)}</b>${teamTag(v, p)}</div><span class="big">${p.total}</span></div>
+  return `<div class="prow gem" ${pcol(p)}>${avatarHTML(p.id, {}, p.av, p.fr)}<div class="pn2"><b>${meName(p)}</b>${teamTag(v, p)}</div><span class="big">${p.total}</span></div>
     <div class="plist">${rows}</div>
     <button class="plank cream" data-ph="">رجوع للسكور</button>`;
 }
@@ -1049,7 +1049,7 @@ function scoresSheet() {
   const v = ui.view;
   const sel = ui.scorePid && v.players.find((x) => x.id === ui.scorePid);
   if (sel) return boardWrap('السكور', playerRounds(sel), { close: true });
-  const rows = v.players.map((p) => `<div class="prow gl tap" ${pcol(p)} data-ph="${p.id}">${avatarHTML(p.id, { small: true }, p.av, p.fr)}<div class="pn2"><b>${meName(p)}</b>${roundChips(p)}</div><span class="big">${p.total}</span><i class="more">‹</i></div>`).join('');
+  const rows = v.players.map((p) => `<div class="prow gem tap" ${pcol(p)} data-ph="${p.id}">${avatarHTML(p.id, { small: true }, p.av, p.fr)}<div class="pn2"><b>${meName(p)}</b>${roundChips(p)}</div><span class="big">${p.total}</span><i class="more">‹</i></div>`).join('');
   return boardWrap('السكور', `<div class="plist">${rows}</div>
     <p class="wb-hint">دوس على أي لاعب تشوف كروته في كل جولة 🍌</p>
     <button class="plank cream" data-close="1">رجوع</button>`, { close: true });
@@ -1066,7 +1066,7 @@ function roundSheet() {
     const p = v.players.find((x) => x.id === d.pid);
     const u = v.mode === 'team' ? p.team : i;
     const win = e.wins[u];
-    return `<div class="prow-box gl ${win ? 'win' : ''}" ${pcol(p)}>
+    return `<div class="prow-box gem ${win ? 'win' : ''}" ${pcol(p)}>
       <div class="prow">${avatarHTML(p.id, {}, p.av, p.fr)}${win ? '<span class="crown2">👑</span>' : ''}
         <div class="pn2"><b>${meName(p)}</b>${teamTag(v, p)}</div><span class="big">${p.total}</span></div>
       <div class="rtop"><span class="chip">كروته <b>${d.sum}</b></span><span class="chip ${win ? 'gold' : ''}">${win ? 'كسب الجولة' : 'السكور'} <b>${e.scores[u]}</b></span></div>
@@ -1089,7 +1089,7 @@ function gameOverSheet() {
   const rows = ranked.map((p, k) => {
     if (k > 0 && p.total !== ranked[k - 1].total) rank = k;
     const w = winners.includes(p.id);
-    return `<div class="prow gl tap ${w ? 'win' : ''}" ${pcol(p)} data-ph="${p.id}"><span class="medal">${medal[rank]}</span>${avatarHTML(p.id, {}, p.av, p.fr)}
+    return `<div class="prow gem tap ${w ? 'win' : ''}" ${pcol(p)} data-ph="${p.id}"><span class="medal">${medal[rank]}</span>${avatarHTML(p.id, {}, p.av, p.fr)}
       <div class="pn2"><b>${meName(p)}</b>${teamTag(v, p)}${roundChips(p)}</div><span class="big">${p.total}</span></div>`;
   }).join('');
   const champ = winners.map((w) => esc(w === ui.me ? 'إنت' : pname(w))).join(' و');
@@ -1195,7 +1195,7 @@ function alphaAt(img, x, y) {
   return c.d[(Math.min(c.h - 1, py) * c.w + Math.min(c.w - 1, px)) * 4 + 3] / 255;
 }
 function mkAt(x, y) {
-  for (const sel of ['.lay.monkey', '.lay.parrot', '.logo']) {
+  for (const sel of ['.logo', '.lay.monkey', '.lay.parrot']) {
     const el = $app.querySelector(sel);
     if (el && el.dataset.mk && alphaAt(el, x, y) > 0.35) return el.dataset.mk;
   }
@@ -1205,7 +1205,7 @@ $app.addEventListener('pointerdown', (ev) => {
   if (ui.screen !== 'home' || ui.sheet || ev.target.closest('button, input, .avatar')) return;
   const mk = mkAt(ev.clientX, ev.clientY);
   if (!mk) return;
-  sfx(mk === 'logo' ? 'tap' : 'monkey');
+  sfx(mk === 'logo' ? 'tap' : mk === 'R' ? 'monkeyTap' : 'parrotTap');
   onSecretTap($app, mk, (gift) => {
     sfx('gift');
     // the gift becomes yours right away (you can still change it)
