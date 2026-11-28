@@ -604,7 +604,7 @@ function renderBotSetup() {
       <div class="field"><span class="ribbon">الوقت</span>${seg('timed', [[true, '١٥ ثانية للدور'], [false, 'مفتوح']], s.timed)}</div>
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('b', s.rounds, true)}</div>
     </div>
-    <button class="plank stngo" data-act-ui="start-bots"><span>ابدأ</span></button>`);
+    <button class="plank stngo" data-act-ui="start-bots"><div class="go-in"><span>ابدأ</span><img class="go-arrow" src="cards/ui/arrow.webp" alt="" draggable="false"></div></button>`);
 }
 
 function renderRules() {
@@ -685,7 +685,7 @@ function renderLobby() {
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('l', s.rounds, true)}</div>
     </div>` : `<div class="board" style="display:flex;flex-direction:column;gap:8px"><p class="hint" style="margin:0">${s.mode === 'team' ? 'زوجي' : 'فردي'} — ${s.timed ? '١٥ ثانية للدور' : 'وقت مفتوح'}. مستنيين صاحب الأوضة يبدأ.</p>${roundsPicker('l', s.rounds, false)}</div>`}
     <div style="display:flex;flex-direction:column;gap:10px">${list.join('')}</div>
-    ${isHost ? `<button class="plank stngo" data-lobby="start" ${full ? '' : 'disabled'}><span>ابدأ</span></button>` : ''}
+    ${isHost ? `<button class="plank stngo" data-lobby="start" ${full ? '' : 'disabled'}><div class="go-in"><span>ابدأ</span><img class="go-arrow" src="cards/ui/arrow.webp" alt="" draggable="false"></div></button>` : ''}
     ${ui.error ? `<p class="err">${esc(ui.error)}</p>` : ''}`);
 }
 

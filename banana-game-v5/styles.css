@@ -974,3 +974,23 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .plate h2 { margin: 0 !important; }
 .plate h2, .sheet > h2, .wb-title { font-size: clamp(1.6rem, 8vw, 2.2rem) !important; }
 .plate h2:has(br) { font-size: clamp(1.35rem, 6.6vw, 1.85rem) !important; }
+/* v32 */
+.screen.home2 { background: #f1d49b; }
+.screen.photo.home2 .logo { height: min(36cqh, 84cqw) !important; margin-top: 14cqh !important; }
+.home2 .plank, .home2 .plank.wood { min-height: clamp(48px, 7.6cqh, 68px) !important; font-size: clamp(1.3rem, 3.3cqh, 1.75rem) !important; }
+.home2 .screen-in { gap: clamp(7px, 1.3cqh, 12px) !important; }
+@media (max-height: 720px) { .screen.photo.home2 .logo { height: min(33cqh, 78cqw) !important; margin-top: 12cqh !important; } }
+.plank.stngo { display: flex !important; align-items: center !important; justify-content: center !important; padding: 0 0 17% !important; }
+.plank.stngo span { font-size: 3rem !important; line-height: 1 !important; filter: drop-shadow(0 3px 0 #4a0f38) drop-shadow(0 0 8px rgba(255,200,0,.95)) drop-shadow(0 0 16px rgba(255,160,0,.7)) !important; }
+.prow-box .chip:not(.gold):not(.dark) { border: 0 !important; border-radius: 0 !important; box-shadow: none !important; background: url('cards/ui/pstone.webp') center / 100% 100% no-repeat !important; padding: 5px 14px 4px !important; }
+.prow-box .chip:not(.gold):not(.dark), .prow-box .chip:not(.gold):not(.dark) b { color: #2a2050 !important; text-shadow: 0 1px 0 rgba(255,255,255,.6) !important; }
+.prow-box .chip b { color: #b3001b !important; text-shadow: none !important; }
+.plank.stngo { padding: 3% 0 0 !important; }
+.actions .banana-btn, .actions .plank.gold { min-height: 60px !important; font-size: 1.35rem !important; line-height: 1 !important; padding: 6px 46px 4px !important; }
+.plank.gold { line-height: 1.05; }
+.plank.stngo { position: relative; padding: 0 !important; display: block !important; }
+.stngo .go-in { position: absolute; left: 0; right: 0; top: 44.5%; transform: translateY(-46%); display: flex; align-items: center; justify-content: center; gap: 12px; pointer-events: none; }
+.stngo .go-in span { display: block; line-height: 1.15 !important; padding-top: .12em; }
+.stngo .go-arrow { height: 2.3rem; width: auto; filter: drop-shadow(0 0 6px rgba(255,190,0,.9)); animation: go-nudge 1.2s ease-in-out infinite; }
+@keyframes go-nudge { 50% { transform: translateX(5px); } }
+.plank.stngo:disabled .go-arrow { filter: grayscale(1) brightness(.7); animation: none; }
