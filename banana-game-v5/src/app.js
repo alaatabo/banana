@@ -11,7 +11,7 @@ import { isLocalOnly } from './store.js';
 import * as FX from './fx.js';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٢٨ نوفمبر ٢٠٢٦ (٢)';
+const APP_DATE = '٢٩ نوفمبر ٢٠٢٦';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -423,7 +423,7 @@ function handleEvent(e) {
   switch (e.type) {
     case 'roundStart': {
       ui.reveals = {}; ui.lastRoundEnd = null;
-      const kind = e.tiebreak ? 'جولة فاصلة' : e.kind === 'double' ? 'السكور × ٢' : e.kind === 'blind' ? 'جولة عمياني' : e.kind === 'five' ? 'جولة ٥ كروت' : '';
+      const kind = e.tiebreak ? 'جولة فاصلة' : e.kind && e.kind !== 'normal' ? `جولة ${kindLabel(e.kind)}` : '';
       banner(`الجولة ${e.round}${kind ? '<br><small style="font-size:.5em">' + kind + '</small>' : ''}`, 1400);
       break;
     }
@@ -493,7 +493,7 @@ function startBots() {
   LS.set('lastBots', botNames);
   const players = [{ id: 'me', name: ui.name || 'أنا', av: myAvatar(), fr: myFrame() }];
   for (let i = 1; i < n; i++) players.push({ id: 'b' + i, name: botNames[i - 1], bot: s.level, av: 'bot' + (i - 1) });
-  const host = new Host({ mode: s.mode, players, timed: s.timed, rounds: validRounds(s.rounds), botDelay: /fast/.test(location.search) ? 40 : 900 });
+  const host = new Host({ mode: s.mode, players, timed: s.timed, rounds: validRounds(s.rounds), beginner: !!s.beginner, botDelay: /fast/.test(location.search) ? 40 : 900 });
   ui.me = 'me';
   ui.conn = { act: (a) => host.act('me', a), leave: () => host.destroy(), isHost: true, host, local: true };
   ui.screen = 'game';
@@ -510,6 +510,13 @@ function leaveGame() {
 
 // ------------------------------------------------------------ rendering
 function render() {
+  const sc = $app.querySelector('.screen');
+  const keep = sc && ui._lastScreen === ui.screen ? sc.scrollTop : 0;
+  ui._lastScreen = ui.screen;
+  renderScreen();
+  if (keep) { const n = $app.querySelector('.screen'); if (n) n.scrollTop = keep; }
+}
+function renderScreen() {
   if (ui.screen === 'home') return renderHome();
   if (ui.screen === 'bots') return renderBotSetup();
   if (ui.screen === 'online') return renderOnline();
@@ -519,18 +526,34 @@ function render() {
   if (ui.screen === 'game') return renderGame();
 }
 
-// Rounds: how many (1-7) and what kind each one is.
+// Rounds: how many (1-7) and what kind each one is. A kind can mix
+// one card count (High 5 / Rush), one view (blind / open) and double.
 const DEF_ROUNDS = ['normal', 'normal', 'normal', 'double', 'blind'];
-const RKINDS = [['normal', 'عادي'], ['double', 'دابل ×٢'], ['blind', 'عمياني'], ['five', '٥ كروت']];
+const KTOK = [['five', 'High 5'], ['rush', 'Rush'], ['blind', 'عمياني'], ['open', 'ع المكشوف'], ['double', 'دابل ×٢']];
+const KCLASH = { five: 'rush', rush: 'five', blind: 'open', open: 'blind' };
 const AR = ['١', '٢', '٣', '٤', '٥', '٦', '٧'];
-const validRounds = (r) => (Array.isArray(r) && r.length >= 1 && r.length <= 7 && r.every((k) => RKINDS.some((x) => x[0] === k)) ? r : DEF_ROUNDS.slice());
+const kToks = (k) => (k && k !== 'normal' ? k.split('+') : []);
+const kJoin = (t) => ['five', 'rush', 'blind', 'open', 'double'].filter((x) => t.includes(x)).join('+') || 'normal';
+const kOk = (k) => typeof k === 'string' && (k === 'normal' || (kToks(k).every((x) => KCLASH[x] !== undefined || x === 'double') && !kToks(k).some((x) => KCLASH[x] && kToks(k).includes(KCLASH[x]))));
+const validRounds = (r) => (Array.isArray(r) && r.length >= 1 && r.length <= 7 && r.every(kOk) ? r : DEF_ROUNDS.slice());
+const kindLabel = (k) => (k === 'normal' ? 'عادي' : kToks(k).map((x) => KTOK.find((y) => y[0] === x)[1]).join(' + '));
 function roundsPicker(scope, rounds, editable) {
   rounds = validRounds(rounds);
-  if (!editable) return `<div class="rp ro">${rounds.map((k, i) => `<span><b>${AR[i]}</b>${RKINDS.find((x) => x[0] === k)[1]}</span>`).join('')}</div>`;
+  if (!editable) return `<div class="rp ro">${rounds.map((k, i) => `<span><b>${AR[i]}</b>${kindLabel(k)}</span>`).join('')}</div>`;
   return `<div class="rp">
     <div class="rp-count">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button class="stn sq" data-rc="${scope}|${n}" aria-pressed="${rounds.length === n}"><span>${AR[n - 1]}</span></button>`).join('')}</div>
-    ${rounds.map((k, i) => `<div class="rp-row"><span class="rp-n">الجولة ${AR[i]}</span><div class="seg rp-seg">${RKINDS.map(([v, l]) => `<button class="stn lf" data-rk="${scope}|${i}|${v}" aria-pressed="${v === k}"><span>${l}</span></button>`).join('')}</div></div>`).join('')}
+    ${rounds.map((k, i) => `<div class="rp-row"><span class="rp-n">الجولة ${AR[i]}</span><div class="seg rp-seg">
+      <button class="stn lf" data-rk="${scope}|${i}|normal" aria-pressed="${k === 'normal'}"><span>عادي</span></button>
+      ${KTOK.map(([v, l]) => `<button class="stn lf" data-rk="${scope}|${i}|${v}" aria-pressed="${kToks(k).includes(v)}"><span>${l}</span></button>`).join('')}</div></div>`).join('')}
   </div>`;
+}
+// Tap a mode: switch it on/off; anything that clashes with it goes off.
+function toggleKind(k, tok) {
+  if (tok === 'normal') return 'normal';
+  let t = kToks(k);
+  if (t.includes(tok)) t = t.filter((x) => x !== tok);
+  else { t = t.filter((x) => x !== KCLASH[tok]); t.push(tok); }
+  return kJoin(t);
 }
 function setRounds(scope, rounds) {
   if (scope === 'l' && ui.lobby) { ui.lobby.updateSettings({ rounds }); return; }
@@ -602,6 +625,7 @@ function renderBotSetup() {
       ${s.mode === 'solo' ? `<div class="field"><span class="ribbon">عدد اللاعبين</span>${seg('count', [[3, '٣ لاعبين'], [4, '٤ لاعبين']], s.count)}</div>` : '<p class="hint">إنت وروبوت شريكك، ضد روبوتين.</p>'}
       <div class="field"><span class="ribbon">مستوى الروبوتات</span>${seg('level', [['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب']], s.level)}</div>
       <div class="field"><span class="ribbon">الوقت</span>${seg('timed', [[true, '١٥ ثانية للدور'], [false, 'مفتوح']], s.timed)}</div>
+      <div class="field"><span class="ribbon">الكروت</span>${seg('beginner', [[false, 'كل الكروت'], [true, 'مبتدئين']], !!s.beginner)}</div>${s.beginner ? '<p class="hint">من غير Guard وChoose وCopy وTornado وCurse وExtra وFreeze و20. الكومة أصغر والجيم أسرع.</p>' : ''}
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('b', s.rounds, true)}</div>
     </div>
     <button class="plank stngo" data-act-ui="start-bots"><div class="go-in"><span>ابدأ</span><img class="go-arrow" src="cards/ui/arrow.webp" alt="" draggable="false"></div></button>`);
@@ -681,6 +705,7 @@ function renderLobby() {
       <div class="field"><span class="ribbon">المود</span>${seg('lmode', [['solo', 'فردي'], ['team', 'زوجي']], s.mode)}</div>
       ${s.mode === 'solo' ? `<div class="field"><span class="ribbon">عدد اللاعبين</span>${seg('lcount', [[3, '٣'], [4, '٤']], s.count)}</div>` : ''}
       <div class="field"><span class="ribbon">الوقت</span>${seg('ltimed', [[true, '١٥ ثانية'], [false, 'مفتوح']], s.timed)}</div>
+      <div class="field"><span class="ribbon">الكروت</span>${seg('lbeginner', [[false, 'كل الكروت'], [true, 'مبتدئين']], !!s.beginner)}</div>
       <div class="field"><span class="ribbon">مستوى الروبوتات</span>${seg('llevel', [['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب']], s.level)}</div>
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('l', s.rounds, true)}</div>
     </div>` : `<div class="board" style="display:flex;flex-direction:column;gap:8px"><p class="hint" style="margin:0">${s.mode === 'team' ? 'زوجي' : 'فردي'} — ${s.timed ? '١٥ ثانية للدور' : 'وقت مفتوح'}. مستنيين صاحب الأوضة يبدأ.</p>${roundsPicker('l', s.rounds, false)}</div>`}
@@ -769,7 +794,7 @@ function statusText() {
   if (sel.mode === 'selfg') return 'اضغط على كارت الـ Guard بتاعك عشان تلغي الأمر — لو طلع غلط هتاخد كارت والأمر هيتنفذ';
   if (sel.mode === 'gr2') return 'اضغط على كارت الـ Guard بتاعك — لو طلع غلط هتلبس آخر كارت على الأرض';
   switch (p.kind) {
-    case 'ready': return p.answered ? `مستنيين: ${v.waitingOn.map((q) => esc(pname(q))).join('، ')}` : '<b>بُص على أول كارتين عندك واحفظهم!</b><br>اللعب هيبدأ لما الكل يدوس جاهز';
+    case 'ready': return p.answered ? `مستنيين: ${v.waitingOn.map((q) => esc(pname(q))).join('، ')}` : (String(v.roundType).includes('open') ? '<b>ع المكشوف! احفظ كروتك وكروت الكل</b><br>هتتقفل لما الكل يدوس جاهز' : '<b>بُص على أول كارتين عندك واحفظهم!</b><br>اللعب هيبدأ لما الكل يدوس جاهز');
     case 'turn': return '<b>دورك!</b> اسحب، أو خد من الأرض، أو بصّر';
     case 'hold': return p.from === 'deck' ? 'بدّله بكارت من كروتك، أو ارميه' : 'اختار الكارت اللي هتبدّله';
     case 'extra': return sel.extraIdx == null ? 'Extra: اختار كارت من الاتنين' : 'اضغط على كارت تبدّله، أو ارمي';
@@ -842,7 +867,7 @@ function renderGame() {
   const top = v.discardTop;
   const canTake = p && p.kind === 'turn' && top && CARD_INFO[top].tier !== 'cmd';
   const canDraw = p && p.kind === 'turn';
-  const typeChip = v.tiebreak ? 'فاصلة' : v.roundType === 'double' ? '×2' : v.roundType === 'blind' ? 'عمياني' : v.roundType === 'five' ? '٥ كروت' : '';
+  const typeChip = v.tiebreak ? 'فاصلة' : v.roundType && v.roundType !== 'normal' ? kindLabel(v.roundType).replace('دابل ×٢', '×2') : '';
   const deck = v.deckCount ? `<span class="stack">${backSVG()}</span><span class="stack">${backSVG()}</span><span class="stack">${backSVG()}</span>` : '';
   let heldDeck = '', heldFloor = '';
   if (v.holding && !(v.holding.pid === ui.me && p && p.kind === 'extra')) {
@@ -1004,7 +1029,7 @@ function sheetHTML() {
 }
 
 const RN = ['١', '٢', '٣', '٤', '٥', '٦', '٧'];
-const KIND_SHORT = { double: '×٢', blind: 'عمياني', five: '٥ كروت' };
+
 const planOf = (v) => validRounds(v && v.rounds);
 
 function boardWrap(title, body, { close = false, sub = '' } = {}) {
@@ -1029,7 +1054,7 @@ function playerRounds(p) {
   const rows = p.roundScores.map((sc, r) => {
     const h = hands[r] || {};
     const pk = planOf(v)[r];
-    const label = r < planOf(v).length ? `الجولة ${RN[r]}${KIND_SHORT[pk] ? ` (${KIND_SHORT[pk]})` : ''}` : 'جولة فاصلة';
+    const label = r < planOf(v).length ? `الجولة ${RN[r]}${pk && pk !== 'normal' ? ` (${kindLabel(pk)})` : ''}` : 'جولة فاصلة';
     return `<div class="prow-box gem ${h.win ? 'win' : ''}" ${pcol(p)}>
       <div class="rtop"><b class="rlabel">${label}</b>${h.win ? '<span class="chip gold">كسب 👑</span>' : ''}<span class="chip">كروته <b>${h.sum ?? '·'}</b></span><span class="chip dark">السكور <b>${sc}</b></span></div>
       ${h.slots ? miniHand(h.slots) : ''}
@@ -1042,7 +1067,7 @@ function playerRounds(p) {
 
 function roundChips(p) {
   const plan = planOf(ui.view);
-  return `<div class="rds">${plan.map((k, r) => `<i class="${k === 'double' ? 'x2' : ''}"><u>ج${RN[r]}</u> ${p.roundScores[r] ?? '·'}</i>`).join('')}${p.roundScores.length > plan.length ? p.roundScores.slice(plan.length).map((x) => `<i>فاصلة: ${x}</i>`).join('') : ''}</div>`;
+  return `<div class="rds">${plan.map((k, r) => `<i class="${kToks(k).includes('double') ? 'x2' : ''}"><u>ج${RN[r]}</u> ${p.roundScores[r] ?? '·'}</i>`).join('')}${p.roundScores.length > plan.length ? p.roundScores.slice(plan.length).map((x) => `<i>فاصلة: ${x}</i>`).join('') : ''}</div>`;
 }
 
 function scoresSheet() {
@@ -1251,7 +1276,7 @@ $app.addEventListener('click', (ev) => {
   if (d.go === 'rules') ui.learnPage = 0;
   if (d.go) { ui.error = ''; ui.screen = d.go; return render(); }
   if (d.rc) { const [sc, n] = d.rc.split('|'); const cur = validRounds(sc === 'l' ? ui.lobby && ui.lobby.settings.rounds : ui.setup.rounds); const next = Array.from({ length: +n }, (_, i) => cur[i] || 'normal'); return setRounds(sc, next); }
-  if (d.rk) { const [sc, i, k] = d.rk.split('|'); const cur = validRounds(sc === 'l' ? ui.lobby && ui.lobby.settings.rounds : ui.setup.rounds).slice(); cur[+i] = k; return setRounds(sc, cur); }
+  if (d.rk) { const [sc, i, k] = d.rk.split('|'); const cur = validRounds(sc === 'l' ? ui.lobby && ui.lobby.settings.rounds : ui.setup.rounds).slice(); cur[+i] = toggleKind(cur[+i], k); return setRounds(sc, cur); }
   if (d.seg) {
     const val = JSON.parse(d.val);
     if (d.seg.startsWith('l') && ui.lobby) { ui.lobby.updateSettings({ [d.seg.slice(1)]: val }); return; }

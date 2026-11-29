@@ -25,8 +25,8 @@ function paceOf(e) {
 }
 
 export class Host {
-  constructor({ mode, players, timed = true, seed = Date.now() & 0x7fffffff, botDelay = 900, onError, rounds }) {
-    this.state = createGame({ mode, players, seed, rounds });
+  constructor({ mode, players, timed = true, seed = Date.now() & 0x7fffffff, botDelay = 900, onError, rounds, beginner = false }) {
+    this.state = createGame({ mode, players, seed, rounds, beginner });
     this.timed = timed;
     this.botDelay = botDelay;
     this.onError = onError || ((e) => console.error(e));

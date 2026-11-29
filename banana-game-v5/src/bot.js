@@ -1,57 +1,96 @@
 // Bots. A bot only sees what a human in its seat would see: its view and the
-// events sent to it. It keeps its own memory of cards it has seen.
-import { CARD_DEFS, NUM_EFFECT, viewFor, eventsFor } from './engine.js';
+// events sent to it. It never peeks at hidden cards.
+//
+// All three levels think the same way. They follow every card that shows up
+// (reveals, cards taken from the floor, swaps, Buzz, penalties) and use that
+// memory to pick the best move. The difference is memory:
+//   hard   — never forgets anything it saw
+//   medium — about once every 3 laps forgets one card
+//   easy   — forgets something almost every lap, and now and then mixes up
+//            two of its own cards
+import { CARD_DEFS, NUM_EFFECT, DECK_COUNTS, BEGINNER_OUT, viewFor, eventsFor } from './engine.js';
 
 const val = (name) => CARD_DEFS[name].value;
 const isCmd = (name) => CARD_DEFS[name].kind === 'cmd';
-// Average value of an unknown card (approximate, both decks).
-const EV = 8.6;
-const HARMFUL = new Set(['swap', 'curse', 'buzz', 'tornado', 'plus', 'freeze', 'choose']);
+const NO_ACTIVATE = new Set(['guard', 'choose', 'copy']);
 
 export const LEVELS = {
-  easy: { memory: 0.55, banana: 6, snap: 0.5, guard: 0, smart: false },
-  medium: { memory: 0.9, banana: 9, snap: 0.9, guard: 0.7, smart: true },
-  hard: { memory: 1, banana: 11, snap: 1, guard: 1, smart: true },
+  //        forget: chance per lap to forget one card · mix: chance per lap to mix two own cards
+  //        catch: chance to store a new card at all · gamble: chance to try a risky snap
+  //        call: how low a hand must be to call banana (for 4 cards)
+  easy: { forget: 0.6, mix: 0.15, catch: 0.9, gamble: 0.35, call: 8, guard: 0.6 },
+  medium: { forget: 0.34, mix: 0, catch: 0.97, gamble: 0.2, call: 9, guard: 0.9 },
+  hard: { forget: 0, mix: 0, catch: 1, gamble: 0.08, call: 10, guard: 1 },
 };
 
 export class Bot {
   constructor(pid, level = 'medium', seed = 1) {
     this.pid = pid;
-    this.level = level;
-    this.cfg = LEVELS[level];
-    this.known = {}; // slotId -> card name
-    this.lastSeq = 0;
-    this.lastTook = {};
-    this.round = 0;
+    this.level = LEVELS[level] ? level : 'medium';
+    this.cfg = LEVELS[this.level];
     this.r = seed >>> 0 || 1;
+    this.lastSeq = 0;
+    this.resetRound();
+  }
+  resetRound() {
+    this.known = {};        // slotId -> card name (what this bot believes is there)
+    this.selfKnows = {};    // pid -> how many of their own cards that player has seen (a guess)
+    this.tookBig = {};      // pid -> lap when they kept a big card they know about
+    this.lastTook = {};
+    this.drawn = null;
+    this.turns = 0;
+    this.lap = 0;
+    this.caller = null;
+    this.gambled = false;
   }
   rnd() { this.r = (Math.imul(this.r, 1664525) + 1013904223) >>> 0; return this.r / 4294967296; }
   pick(a) { return a[Math.floor(this.rnd() * a.length)]; }
   remember(slotId, name) {
-    if (this.rnd() <= this.cfg.memory) this.known[slotId] = name;
+    if (!slotId) return;
+    if (this.rnd() <= this.cfg.catch) this.known[slotId] = name;
     else delete this.known[slotId];
   }
 
+  // ---------------------------------------------------------------- memory
   observe(state) {
     for (const e of eventsFor(state, this.pid, this.lastSeq)) {
       this.lastSeq = e.seq;
       switch (e.type) {
-        case 'roundStart': this.known = {}; this.lastTook = {}; break;
-        case 'reveal': for (const it of e.items) if (it.slotId) this.remember(it.slotId, it.card); break;
+        case 'roundStart': this.resetRound(); this.nPlayers = state.players.length; break;
+        case 'turn': {
+          this.turns++;
+          const lap = Math.floor(this.turns / Math.max(1, this.nPlayers || state.players.length));
+          if (lap > this.lap) { this.lap = lap; this.forgetSome(state); }
+          break;
+        }
+        case 'reveal':
+          for (const it of e.items) {
+            if (!it.slotId) continue;
+            this.remember(it.slotId, it.card);
+            if (it.owner) this.selfKnows[it.owner] = (this.selfKnows[it.owner] || 0) + 1;
+          }
+          break;
+        case 'peeked': if (e.pid === e.owner) this.selfKnows[e.pid] = (this.selfKnows[e.pid] || 0) + 1; break;
+        case 'drew': this.drawn = e.card; break;
         case 'took': this.lastTook[e.pid] = e.card; break;
         case 'discarded':
-          if (e.replaced && e.pid !== this.pid) {
-            if (this.lastTook[e.pid]) this.remember(e.slotId, this.lastTook[e.pid]);
-            else delete this.known[e.slotId];
+          if (e.replaced) {
+            const card = e.pid === this.pid ? this.drawnFor(e) : this.lastTook[e.pid];
+            if (card) { this.remember(e.slotId, card); this.noteKept(e.pid, card); } else delete this.known[e.slotId];
           }
           delete this.lastTook[e.pid];
           break;
-        case 'filled': if (e.pid !== this.pid) { if (this.lastTook[e.pid]) this.remember(e.slotId, this.lastTook[e.pid]); delete this.lastTook[e.pid]; } break;
+        case 'filled': {
+          const card = e.pid === this.pid ? this.drawnFor(e) : this.lastTook[e.pid];
+          if (card) { this.remember(e.slotId, card); this.noteKept(e.pid, card); }
+          delete this.lastTook[e.pid];
+          break;
+        }
         case 'snap':
           if (e.ok) delete this.known[e.slotId];
-          else { this.remember(e.slotId, e.card); this.remember(e.newSlot, e.penalty); }
+          else { if (e.slotId) this.remember(e.slotId, e.card); if (e.newSlot && e.penalty) this.remember(e.newSlot, e.penalty); }
           break;
-        case 'gave': this.remember(e.slotId, e.card); break;
+        case 'gave': this.remember(e.slotId, e.card); this.noteKept(e.pid, e.card); break;
         case 'swapped': {
           const a = this.known[e.a], b = this.known[e.b];
           delete this.known[e.a]; delete this.known[e.b];
@@ -59,210 +98,377 @@ export class Bot {
           if (a) this.known[e.b] = a;
           break;
         }
-        case 'shuffled': case 'tornado':
-          this.forgetPlayer(state, e.pid); break;
+        case 'shuffled': case 'tornado': this.forgetPlayer(state, e.pid); this.selfKnows[e.pid] = 0; break;
         case 'replaced': delete this.known[e.slotId]; break;
-        case 'activated': this.known[e.slotId] = 'choose'; break;
+        case 'activated': if (e.slotId) this.known[e.slotId] = e.card; break;
         case 'cleared': if (e.what === 'card') delete this.known[e.slotId]; break;
+        case 'banana': this.caller = e.pid; break;
       }
     }
   }
+  drawnFor() { const c = this.drawn; this.drawn = null; return c; }
+  noteKept(pid, card) { if (val(card) >= 10) this.tookBig[pid] = this.lap + 1; }
   forgetPlayer(state, pid) {
     const p = state.players.find((x) => x.id === pid);
-    for (const s of p.slots) delete this.known[s.id];
+    if (p) for (const s of p.slots) delete this.known[s.id];
+  }
+  // Once per lap: lower levels lose a card from memory, easy may mix two up.
+  forgetSome(state) {
+    const ids = Object.keys(this.known);
+    if (ids.length && this.rnd() < this.cfg.forget) delete this.known[this.pick(ids)];
+    if (this.cfg.mix && this.rnd() < this.cfg.mix) {
+      const me = state.players.find((p) => p.id === this.pid);
+      const mine = me ? me.slots.map((s) => s.id).filter((id) => this.known[id]) : [];
+      if (mine.length >= 2) {
+        const a = this.pick(mine); const b = this.pick(mine.filter((x) => x !== a));
+        [this.known[a], this.known[b]] = [this.known[b], this.known[a]];
+      }
+    }
   }
 
-  slotEst(s) { return s.has ? (this.known[s.id] ? val(this.known[s.id]) : EV) : 0; }
-  mySlots(v) { return v.players.find((p) => p.id === this.pid).slots; }
-  estSum(v, pid = this.pid) {
-    return v.players.find((p) => p.id === pid).slots.reduce((a, s) => a + this.slotEst(s) + 5 * s.plus, 0);
+  // ---------------------------------------------------------------- estimates
+  setupView(state) {
+    const v = viewFor(state, this.pid);
+    this.v = v;
+    this.me = v.players.find((p) => p.id === this.pid);
+    if (!this.ev || this.evMode !== v.mode + v.beginner) {
+      // Average value of a card nobody has seen, from what is in the deck.
+      let n = 0, t = 0;
+      for (const [name, c] of Object.entries(DECK_COUNTS[v.mode])) {
+        if (v.beginner && BEGINNER_OUT.includes(name)) continue;
+        n += c; t += c * val(name);
+      }
+      this.ev = t / n; this.evMode = v.mode + v.beginner;
+    }
+    return v;
   }
-  opponents(v) {
-    const me = v.players.find((p) => p.id === this.pid);
-    return v.players.filter((p) => p.id !== this.pid && (v.mode !== 'team' || p.team !== me.team) && !p.finished && p.slots.some((s) => s.has));
+  owner(slotId) { return this.v.players.find((p) => p.slots.some((s) => s.id === slotId)); }
+  isMate(pid) { const o = this.v.players.find((p) => p.id === pid); return this.v.mode === 'team' && pid !== this.pid && o && o.team === this.me.team; }
+  isOpp(pid) { return pid !== this.pid && !this.isMate(pid); }
+  // What a slot is probably worth. The banana caller's hidden cards are likely low.
+  est(slotId) {
+    if (this.known[slotId]) return val(this.known[slotId]);
+    const o = this.owner(slotId);
+    return o && o.id === this.caller ? 3 : this.ev;
   }
-  // Worst own slot to replace: highest estimated card, ignoring frozen slots.
-  worstSlot(v) {
-    const free = this.mySlots(v).filter((s) => !s.frozen && !s.locked);
-    if (!free.length) return null;
-    return free.reduce((a, b) => (this.slotEst(b) > this.slotEst(a) ? b : a));
+  slotVal(s) { return s.has ? this.est(s.id) + 5 * s.plus : 5 * s.plus; }
+  sumOf(pid) { const p = this.v.players.find((x) => x.id === pid); return p ? p.slots.reduce((a, s) => a + this.slotVal(s), 0) : 0; }
+  unknownMine() { return this.me.slots.filter((s) => s.has && !this.known[s.id]); }
+  free(p = this.me) { return p.slots.filter((s) => s.has && !s.frozen && !s.locked); }
+  opps() { return this.v.players.filter((p) => this.isOpp(p.id) && !p.finished && p.slots.some((s) => s.has)); }
+  // The opponent to hurt: whoever called banana, else the one doing best.
+  leader() {
+    const o = this.opps();
+    if (!o.length) return null;
+    const c = o.find((p) => p.id === this.caller);
+    if (c) return c;
+    return o.reduce((a, b) => (this.sumOf(b.id) < this.sumOf(a.id) ? b : a));
   }
-  knownMatch(v, name) {
-    if (this.rnd() > this.cfg.snap) return null;
-    return this.mySlots(v).find((s) => s.has && !s.frozen && !s.locked && this.known[s.id] === name) || null;
+  // My worst free slot (a known heavy card beats an unknown one).
+  worst() {
+    const f = this.free();
+    if (!f.length) return null;
+    return f.reduce((a, b) => {
+      const d = this.slotVal(b) - this.slotVal(a);
+      if (Math.abs(d) < 0.01) return this.known[b.id] && !this.known[a.id] ? b : a;
+      return d > 0 ? b : a;
+    });
   }
-  // How much do we want to throw this drawn card for its effect?
-  wantsEffect(name) {
-    if (!this.cfg.smart) return isCmd(name) || !!NUM_EFFECT[name];
-    return ['n7', 'n8', 'n9', 'n10', 'golden', 'swap', 'curse', 'clear', 'extra', 'choose', 'plus', 'buzz', 'tornado', 'copy', 'freeze', 'n5', 'n6'].includes(name);
+  nCards() { const k = String(this.v.roundType || 'normal'); return k.includes('five') ? 5 : k.includes('rush') ? 3 : 4; }
+
+  // ---------------------------------------------------------------- what an effect is worth
+  // Rough points gained (or saved) by throwing the card for its effect now.
+  effectValue(name, depth = 0) {
+    const v = this.v, unknown = this.unknownMine().length, L = this.leader();
+    const late = !!this.caller || v.lastLap;
+    const knownOwn = this.me.slots.filter((s) => s.has && this.known[s.id]).length;
+    switch (name) {
+      case 'n5': case 'n6': return unknown ? 1 : -0.5;
+      case 'n7': case 'n8': return unknown && !late ? 3 : 0;
+      case 'n9': case 'n10': return L && !late ? 1.5 : 0;
+      case 'n15': return unknown * 0.8 - 2;
+      case 'n20': return -2 * knownOwn;
+      case 'golden': return late ? 0 : 2.2 * unknown;
+      case 'clear': { const w = this.worst(); const plus = Math.max(0, ...this.me.slots.map((s) => 5 * s.plus)); return Math.max(w ? this.slotVal(w) : 0, plus); }
+      case 'swap': {
+        const w = this.worst(); if (!w || !L) return 0;
+        const best = this.bestTheirs();
+        return Math.max(0, this.slotVal(w) - (best ? this.est(best) : this.ev));
+      }
+      case 'curse': {
+        const w = this.worst();
+        const mine = w && this.known[w.id] ? this.est(w.id) - this.ev : 0;
+        const low = this.lowOppSlot(3);
+        return Math.max(mine, low ? (this.ev - this.est(low)) * 0.8 : 0, 0.5);
+      }
+      case 'plus': return L ? 4 : 0;
+      case 'buzz': return L ? 4 : 0;
+      case 'freeze': return this.highOppSlot(10) ? 3 : this.lowMineSlot(2) && L ? 1.5 : 0.5;
+      case 'tornado': {
+        const n = this.me.slots.filter((s) => s.has).length;
+        const self = this.sumOf(this.pid) - n * this.ev;
+        const opp = L ? (L.slots.filter((s) => s.has).length * this.ev - this.sumOf(L.id)) * 0.8 : 0;
+        return Math.max(self, opp, 0);
+      }
+      case 'extra': return late ? 1 : 2;
+      case 'copy': return 1.5;
+      case 'guard': return this.me.slots.some((s) => s.plus > 0) ? 5 : 0;
+      case 'choose': return depth ? 0 : Math.max(...this.chooseOptions().map((o) => o.u));
+      default: return 0;
+    }
+  }
+  bestTheirs() {
+    // lowest card we know about on an opponent (the banana caller first)
+    let best = null;
+    for (const p of this.opps()) for (const s of this.free(p)) {
+      if (!this.known[s.id] && p.id !== this.caller) continue;
+      if (!best || this.est(s.id) < this.est(best) || (p.id === this.caller && this.est(s.id) <= this.est(best))) best = s.id;
+    }
+    return best;
+  }
+  lowOppSlot(max) { for (const p of this.opps()) for (const s of this.free(p)) if (this.known[s.id] && this.est(s.id) <= max) return s.id; return null; }
+  highOppSlot(min) { for (const p of this.opps()) for (const s of this.free(p)) if (this.known[s.id] && this.est(s.id) >= min) return s.id; return null; }
+  lowMineSlot(max) { const s = this.free().find((x) => this.known[x.id] && this.est(x.id) <= max); return s ? s.id : null; }
+  knownCmdSlot() {
+    let best = null, bu = 0.5;
+    for (const s of this.free()) {
+      const n = this.known[s.id];
+      if (!n || !isCmd(n) || NO_ACTIVATE.has(n)) continue;
+      const u = this.effectValue(n, 1);
+      if (u > bu) { bu = u; best = s.id; }
+    }
+    return best ? { slotId: best, u: bu } : null;
+  }
+  chooseOptions() {
+    const late = !!this.caller || this.v.lastLap;
+    const L = this.leader();
+    const act = this.knownCmdSlot();
+    const unknownOpp = this.opps().some((p) => p.slots.some((s) => s.has && !this.known[s.id]));
+    const shuffleT = this.shuffleTarget();
+    return [
+      { o: 'activate', u: act ? act.u : -1 },
+      { o: 'skip', u: L && L.id !== this.caller ? (late ? 2.5 : 1.5 + 0.3 * this.lap) : 0 },
+      { o: 'shuffle', u: shuffleT ? 2 + (this.tookBig[shuffleT] ? 1.5 : 0) : 0 },
+      { o: 'observe', u: late ? 0.2 : (unknownOpp || this.unknownMine().length ? 2.6 - 0.25 * this.lap : 0.3) },
+      { o: 'peek', u: 0.4 },
+    ];
+  }
+  // Who to shuffle: an opponent who knows their own cards (or just took a big one).
+  shuffleTarget() {
+    let best = null, bs = 1;
+    for (const p of this.opps()) {
+      if (p.id === this.caller) continue;
+      const s = (this.selfKnows[p.id] || 0) + (this.tookBig[p.id] ? 3 : 0);
+      if (s > bs) { bs = s; best = p.id; }
+    }
+    return best;
   }
 
+  // ---------------------------------------------------------------- decisions
   decide(state) {
     this.observe(state);
-    const v = viewFor(state, this.pid);
+    const v = this.setupView(state);
     const p = v.pending;
     if (!p) return null;
     switch (p.kind) {
-      case 'turn': return this.turn(v);
-      case 'hold': return this.hold(v, p);
-      case 'extra': return this.extra(v, p);
-      case 'target': return this.target(v, p);
-      case 'guard': return this.guard(v, p);
-      case 'delegate': return { t: 'delegate', who: this.pid };
-      case 'snapWindow': {
-        const s = v.discardTop && this.knownMatch(v, v.discardTop);
-        return s ? { t: 'snap', slotId: s.id } : { t: 'pass' };
-      }
+      case 'turn': return this.turn();
+      case 'hold': return this.hold(p);
+      case 'extra': return this.extra(p);
+      case 'target': return this.target(p);
+      case 'guard': return this.guard(p);
+      case 'delegate': return { t: 'delegate', who: this.delegateTo(p) };
+      case 'snapWindow': { const s = this.snapSlot(); return s ? { t: 'snap', slotId: s } : { t: 'pass' }; }
       case 'roundOver': return { t: 'next' };
       case 'ready': return { t: 'ready' };
       default: return { t: 'timeout' };
     }
   }
 
-  turn(v) {
-    const me = v.players.find((x) => x.id === this.pid);
-    if (!v.banana && !v.lastLap && me.turnsPlayed >= 3) {
-      let mine = this.estSum(v);
-      let others = Math.min(...v.players.filter((x) => x.id !== this.pid).map((x) => this.estSum(v, x.id)));
-      if (v.mode === 'team') {
-        // a team is judged on both partners' cards
-        const mate = v.players.find((x) => x.team === me.team && x.id !== this.pid);
-        const opp = v.players.filter((x) => x.team !== me.team);
-        mine = (mine + (mate ? this.estSum(v, mate.id) : 0)) / 2;
-        others = opp.reduce((t, x) => t + this.estSum(v, x.id), 0) / 2;
-      }
-      // Get bolder the longer the round runs.
-      const limit = this.cfg.banana + 2 * Math.max(0, me.turnsPlayed - 4);
-      if (mine <= limit && (!this.cfg.smart || mine <= others + 2 || me.turnsPlayed > 10)) return { t: 'banana' };
+  // A sure snap: a card I know matches the floor. Now and then a risky guess.
+  snapSlot() {
+    const top = this.v.discardTop;
+    if (!top) return null;
+    const sure = this.free().find((s) => this.known[s.id] === top);
+    if (sure) return sure.id;
+    // a risky guess, at most once a round (it's what a real player does sometimes)
+    const unk = this.free().filter((s) => !this.known[s.id]);
+    if (!this.gambled && unk.length && val(top) >= 8 && this.v.pending && this.v.pending.kind === 'turn') {
+      this.gambled = true;
+      if (this.rnd() < this.cfg.gamble) return this.pick(unk).id;
     }
-    if (this.cfg.smart) {
-      const g = this.mySlots(v).find((x) => x.has && !x.frozen && !x.locked && this.known[x.id] === 'guard');
-      const t = this.mySlots(v).find((x) => x.plus > 0) || this.mySlots(v).find((x) => x.frozen && x.has && this.known[x.id] && val(this.known[x.id]) >= 10);
-      if (g && t) return { t: 'guardRemove', guardSlot: g.id, targetSlot: t.id, what: t.plus > 0 ? 'plus' : 'freeze' };
+    return null;
+  }
+
+  wantBanana() {
+    const v = this.v, me = this.me;
+    if (v.banana || v.lastLap || me.turnsPlayed < 3) return false;
+    const n = this.nCards();
+    const unk = this.unknownMine().length;
+    let mine = this.sumOf(this.pid);
+    let them = Math.min(...this.opps().map((p) => this.sumOf(p.id)));
+    if (v.mode === 'team') {
+      const mate = v.players.find((x) => this.isMate(x.id));
+      mine += mate ? this.sumOf(mate.id) : 0;
+      const opp = this.opps();
+      them = opp.reduce((t, x) => t + this.sumOf(x.id), 0);
+      mine /= 2; them /= 2;
     }
-    if (v.discardTop) {
-      const s = this.knownMatch(v, v.discardTop);
-      if (s) return { t: 'snap', slotId: s.id };
-      if (!isCmd(v.discardTop)) {
-        const w = this.worstSlot(v);
-        if (w && val(v.discardTop) <= this.slotEst(w) - 3) return { t: 'take' };
+    const limit = this.cfg.call * n / 4 + 1.5 * Math.max(0, this.lap - 3);
+    if (unk > (this.cfg.unk ?? (this.level === 'easy' ? 2 : 1)) && this.lap < 6) return false;
+    return mine <= limit && mine <= them - (this.cfg.margin ?? 2);
+  }
+
+  turn() {
+    const me = this.me;
+    if (this.wantBanana()) return { t: 'banana' };
+    // A Guard in hand can wipe a +5 or a freeze off my cards.
+    const g = this.free().find((x) => this.known[x.id] === 'guard');
+    const t = me.slots.find((x) => x.plus > 0) || me.slots.find((x) => x.frozen && x.has && this.known[x.id] && val(this.known[x.id]) >= 10);
+    if (g && t && t.id !== g.id) return { t: 'guardRemove', guardSlot: g.id, targetSlot: t.id, what: t.plus > 0 ? 'plus' : 'freeze' };
+    const top = this.v.discardTop;
+    if (top) {
+      const s = this.snapSlot();
+      if (s) return { t: 'snap', slotId: s };
+      if (!isCmd(top)) {
+        const w = this.worst();
+        if (w && val(top) <= this.slotVal(w) - (this.cfg.takeGap ?? 3) && val(top) <= (this.cfg.takeMax ?? 6)) return { t: 'take' };
       }
     }
     return { t: 'draw' };
   }
 
-  keepOrThrow(v, name, fromFloor) {
-    const w = this.worstSlot(v);
+  // Keep the card (replacing my worst) or throw it for its effect?
+  keepOrThrow(name, fromFloor) {
+    const w = this.worst();
     if (fromFloor) return { keep: w };
     if (!w) return { throw: true };
-    const value = val(name);
-    if (value <= 2) return { keep: w };
-    if (this.wantsEffect(name) && this.rnd() < 0.85) return { throw: true };
-    if (value < this.slotEst(w)) return { keep: w };
-    return { throw: true };
+    if (name === 'minus' || val(name) <= 1) return { keep: w };
+    let worth = val(name);
+    if (name === 'guard') worth -= 4; // a Guard in hand protects me later
+    const gain = this.slotVal(w) - worth;
+    // Throwing costs nothing unless the effect hurts me (a 20 scrambles cards I know).
+    const effect = this.effectValue(name) * (this.cfg.fx ?? 1.5);
+    return gain > effect ? { keep: w } : { throw: true };
   }
-
-  hold(v, p) {
-    const d = this.keepOrThrow(v, p.name, p.from === 'discard');
-    if (d.keep) { this.known[d.keep.id] = p.name; return { t: 'keep', slotId: d.keep.id }; }
+  hold(p) {
+    const d = this.keepOrThrow(p.name, p.from === 'discard');
+    if (d.keep) { this.known[d.keep.id] = p.name; this.drawn = p.name; return { t: 'keep', slotId: d.keep.id }; }
+    this.drawn = null;
     return { t: 'throw' };
   }
-
-  extra(v, p) {
-    if (false) {
-      const s = this.knownMatch(v, v.discardTop);
-      if (s) return { t: 'snap', slotId: s.id };
-    }
+  extra(p) {
     const i = 0;
-    const d = this.keepOrThrow(v, p.cards[i].name, false);
-    if (d.keep) { this.known[d.keep.id] = p.cards[i].name; return { t: 'keep', i, slotId: d.keep.id }; }
+    const d = this.keepOrThrow(p.cards[i].name, false);
+    if (d.keep) { this.known[d.keep.id] = p.cards[i].name; this.drawn = p.cards[i].name; return { t: 'keep', i, slotId: d.keep.id }; }
     return { t: 'throw', i };
   }
 
-  guard(v, p) {
-    if (!HARMFUL.has(p.card) || this.rnd() > this.cfg.guard) return { t: 'noGuard' };
-    const s = this.mySlots(v).find((x) => x.has && !x.frozen && !x.locked && this.known[x.id] === 'guard');
-    return s ? { t: 'guard', slotId: s.id } : { t: 'noGuard' };
+  guard(p) {
+    const s = this.free().find((x) => this.known[x.id] === 'guard');
+    if (!s || this.rnd() > this.cfg.guard) return { t: 'noGuard' };
+    const harm = {
+      swap: 4, curse: 3, buzz: 5, plus: 5, tornado: this.sumOf(this.pid) < this.me.slots.length * this.ev ? 6 : 0,
+      freeze: 1, choose: p.option === 'skip' ? 2 : p.option === 'shuffle' ? Math.min(4, this.me.slots.filter((x) => this.known[x.id]).length) : 1,
+    }[p.card] ?? 0;
+    return harm >= 3 ? { t: 'guard', slotId: s.id } : { t: 'noGuard' };
   }
 
-  ownerOf(v, slotId) { return v.players.find((p) => p.slots.some((s) => s.id === slotId)); }
-  isOpp(v, pid) {
-    const me = v.players.find((p) => p.id === this.pid), o = v.players.find((p) => p.id === pid);
-    return pid !== this.pid && (v.mode !== 'team' || o.team !== me.team);
-  }
-  leader(v, ids) {
-    // the opponent doing best (lowest estimated hand) among ids
-    let best = null, bv = Infinity;
-    for (const id of ids) { const e = this.estSum(v, id); if (e < bv) { bv = e; best = id; } }
-    return best;
+  // Team: the partner who knows more about the cards that matter does it.
+  delegateTo(p) {
+    const mate = this.v.players.find((x) => this.isMate(x.id));
+    if (!mate) return this.pid;
+    const card = p.card;
+    const knowMine = this.me.slots.filter((s) => s.has && this.known[s.id]).length;
+    const knowMate = mate.slots.filter((s) => s.has && this.known[s.id]).length; // what I know about mate's cards ≈ what mate saw
+    if (['golden', 'n7', 'n8', 'n5', 'n6'].includes(card)) return knowMine >= this.me.slots.filter((s) => s.has).length - 1 ? mate.id : this.pid;
+    if (['swap', 'curse', 'clear', 'tornado'].includes(card)) {
+      const mineU = this.effectValue(card);
+      return mineU >= 2 || knowMine >= knowMate ? this.pid : mate.id;
+    }
+    return this.pid;
   }
 
-  target(v, p) {
+  target(p) {
     const spec = p.spec;
-    const smart = this.cfg.smart;
-    const unknown = (ids) => ids.filter((id) => !this.known[id]);
-    const est = (id) => (this.known[id] ? val(this.known[id]) : EV);
+    const unknownIn = (ids) => ids.filter((id) => !this.known[id]);
+    const byEst = (ids, hi = true) => ids.slice().sort((a, b) => (hi ? this.est(b) - this.est(a) : this.est(a) - this.est(b)));
+    const mineIds = (ids) => ids.filter((id) => { const o = this.owner(id); return o && o.id === this.pid; });
+    const oppIds = (ids) => ids.filter((id) => { const o = this.owner(id); return o && this.isOpp(o.id); });
+    const L = this.leader();
+    const ofLeader = (ids) => (L ? ids.filter((id) => this.owner(id) && this.owner(id).id === L.id) : []);
     switch (spec.type) {
       case 'ownSlot': {
-        if (p.step === 'activate') {
-          const k = spec.options.find((id) => this.known[id] && isCmd(this.known[id]) && !['guard', 'choose', 'copy'].includes(this.known[id]));
-          return { slotId: k || this.pick(spec.options) };
-        }
-        if (p.step === 'peekOwn') return { slotId: this.pick(unknown(spec.options).length ? unknown(spec.options) : spec.options) };
-        // revealOwn: show a card I already know (less useful to others than a mystery? all the same) — prefer unknown to learn it
-        return { slotId: this.pick(unknown(spec.options).length ? unknown(spec.options) : spec.options) };
+        if (p.step === 'activate') { const k = this.knownCmdSlot(); return { slotId: k && spec.options.includes(k.slotId) ? k.slotId : this.pick(spec.options) }; }
+        const u = unknownIn(spec.options);
+        if (p.step === 'revealOwn') return { slotId: u.length ? this.pick(u) : byEst(spec.options)[0] };
+        return { slotId: u.length ? this.pick(u) : this.pick(spec.options) };
       }
       case 'slot': {
-        const opp = spec.options.filter((id) => this.isOpp(v, this.ownerOf(v, id).id));
-        const mine = spec.options.filter((id) => this.ownerOf(v, id).id === this.pid);
+        const opts = spec.options, mine = mineIds(opts), opp = oppIds(opts);
         if (p.step === 'peekOther') {
-          const u = unknown(opp.length ? opp : spec.options);
-          return { slotId: this.pick(u.length ? u : spec.options) };
+          const pool = unknownIn(ofLeader(opts)).length ? unknownIn(ofLeader(opts)) : unknownIn(opp).length ? unknownIn(opp) : opts;
+          return { slotId: this.pick(pool) };
         }
-        if (p.step === 'curse' && smart) {
-          const hi = mine.filter((id) => est(id) > 12);
-          if (hi.length) return { slotId: hi[0] };
-          const lo = opp.filter((id) => this.known[id] && est(id) <= 3);
-          if (lo.length) return { slotId: lo[0] };
+        if (p.step === 'curse') {
+          const hi = mine.filter((id) => this.known[id] && this.est(id) >= 12);
+          if (hi.length) return { slotId: byEst(hi)[0] };
+          const lo = opp.filter((id) => this.known[id] && this.est(id) <= 3);
+          if (lo.length) return { slotId: byEst(lo, false)[0] };
+          const lead = ofLeader(opts);
+          return { slotId: this.pick(lead.length ? lead : opp.length ? opp : opts) };
         }
-        if (p.step === 'freeze' && smart) {
-          const good = mine.filter((id) => this.known[id] && est(id) <= 1);
-          if (good.length) return { slotId: good[0] };
+        if (p.step === 'plus') {
+          // on a card they will keep: their known low card, else any of the leader's
+          const lo = ofLeader(opts).filter((id) => this.known[id] && this.est(id) <= 4);
+          const lead = ofLeader(opts);
+          return { slotId: lo.length ? lo[0] : this.pick(lead.length ? lead : opp.length ? opp : opts) };
         }
-        if (p.step === 'plus' || p.step === 'freeze' || p.step === 'curse') {
-          if (smart && opp.length) {
-            const lead = this.leader(v, [...new Set(opp.map((id) => this.ownerOf(v, id).id))]);
-            const ls = opp.filter((id) => this.ownerOf(v, id).id === lead);
-            return { slotId: this.pick(ls) };
-          }
-          return { slotId: this.pick(opp.length ? opp : spec.options) };
+        if (p.step === 'freeze') {
+          // lock an opponent's heavy card in, or protect my own low card — never freeze my own heavy card
+          const hi = opp.filter((id) => this.known[id] && this.est(id) >= 10);
+          if (hi.length) return { slotId: byEst(hi)[0] };
+          const myLow = mine.filter((id) => this.known[id] && this.est(id) <= 2);
+          if (myLow.length) return { slotId: myLow[0] };
+          const safe = opp.length ? opp : opts.filter((id) => !mine.includes(id) || this.est(id) <= 4);
+          return { slotId: this.pick(safe.length ? safe : opts) };
         }
-        return { slotId: this.pick(spec.options) };
+        return { slotId: this.pick(opp.length ? opp : opts) };
       }
       case 'player': {
-        const opps = spec.options.filter((id) => this.isOpp(v, id));
-        if (p.step === 'tornado' && smart && spec.options.includes(this.pid) && this.estSum(v) > 30) return { target: this.pid };
-        if (opps.length) return { target: smart ? this.leader(v, opps) : this.pick(opps) };
-        return { target: this.pick(spec.options) };
+        const opts = spec.options;
+        const opps = opts.filter((id) => this.isOpp(id));
+        if (p.step === 'tornado') {
+          const n = this.me.slots.filter((s) => s.has).length;
+          if (opts.includes(this.pid) && this.sumOf(this.pid) - n * this.ev >= 6) return { target: this.pid };
+        }
+        if (p.step === 'choose_shuffle') {
+          const s = this.shuffleTarget();
+          if (s && opts.includes(s)) return { target: s };
+        }
+        if (opps.length) {
+          if (this.caller && opps.includes(this.caller) && p.step !== 'choose_skip') return { target: this.caller };
+          return { target: L && opps.includes(L.id) ? L.id : this.pick(opps) };
+        }
+        const notMe = opts.filter((id) => id !== this.pid && !this.isMate(id));
+        return { target: notMe.length ? this.pick(notMe) : this.pick(opts) };
       }
       case 'clear': {
-        const plus = spec.options.find((o) => o.what === 'plus');
-        if (plus) return { slotId: plus.slotId, what: 'plus' };
-        const cards = spec.options.filter((o) => o.what === 'card');
-        if (cards.length) {
-          const best = cards.reduce((a, b) => (est(b.slotId) > est(a.slotId) ? b : a));
-          return { slotId: best.slotId, what: 'card' };
+        let best = spec.options[0], bu = -Infinity;
+        for (const o of spec.options) {
+          const s = this.me.slots.find((x) => x.id === o.slotId);
+          const u = o.what === 'plus' ? 5 * (s ? s.plus : 1) : o.what === 'freeze' ? (this.known[o.slotId] ? this.est(o.slotId) - 6 : 0) : this.est(o.slotId);
+          if (u > bu) { bu = u; best = o; }
         }
-        return spec.options[0];
+        return { slotId: best.slotId, what: best.what };
       }
       case 'swap': {
-        const mine = spec.mine.reduce((a, b) => (est(b) > est(a) ? b : a));
-        const opp = spec.theirs.filter((id) => this.isOpp(v, this.ownerOf(v, id).id));
-        const pool = opp.length ? opp : spec.theirs;
-        const theirs = smart ? pool.reduce((a, b) => (est(b) < est(a) ? b : a)) : this.pick(pool);
-        if (smart && est(theirs) >= est(mine)) {
-          // nothing better known: still swap my worst for a random card
-        }
+        const mine = byEst(spec.mine)[0];
+        const opp = oppIds(spec.theirs);
+        let theirs = null;
+        const knownLow = byEst(opp.filter((id) => this.known[id]), false);
+        if (knownLow.length && this.est(knownLow[0]) < this.est(mine) - 1) theirs = knownLow[0];
+        if (!theirs && this.caller) { const c = opp.filter((id) => this.owner(id).id === this.caller); if (c.length) theirs = this.pick(c); }
+        if (!theirs) { const u = unknownIn(ofLeader(spec.theirs)); theirs = u.length ? this.pick(u) : this.pick(opp.length ? opp : spec.theirs); }
         const a = this.known[mine], b = this.known[theirs];
         delete this.known[mine]; delete this.known[theirs];
         if (b) this.known[mine] = b;
@@ -270,21 +476,23 @@ export class Bot {
         return { mine, theirs };
       }
       case 'option': {
-        const cmdKnown = this.mySlots(v).some((s) => s.has && !s.frozen && this.known[s.id] && isCmd(this.known[s.id]) && !['guard', 'choose', 'copy'].includes(this.known[s.id]));
-        if (cmdKnown && smart) return { option: 'activate' };
-        if (!smart) return { option: this.pick(['observe', 'shuffle', 'skip', 'peek']) };
-        return { option: this.pick(['observe', 'observe', 'skip']) };
+        const opts = this.chooseOptions().filter((o) => spec.options.includes(o.o));
+        const best = opts.reduce((a, b) => (b.u > a.u ? b : a));
+        return { option: best.o };
       }
       case 'observe': {
         const picks = {};
         for (const [pid, opts] of Object.entries(spec.groups)) {
-          const u = unknown(opts);
+          const u = unknownIn(opts);
           picks[pid] = this.pick(u.length ? u : opts);
         }
         return { picks };
       }
       case 'multiSlot': {
-        const sorted = [...spec.options].sort((a, b) => est(b) - est(a));
+        const first = spec.options[0];
+        const o = this.owner(first);
+        const mineSide = o && (o.id === this.pid || this.isMate(o.id));
+        const sorted = byEst(spec.options, mineSide); // replace my worst / their best
         return { slotIds: sorted.slice(0, spec.n) };
       }
       default: return { t: 'timeout' };
