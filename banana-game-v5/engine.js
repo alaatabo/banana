@@ -28,16 +28,47 @@ const COMMON = {
   guard: 2, golden: 1, tornado: 1,
 };
 export const DECK_COUNTS = {
-  solo: { n0: 2, n1: 4, n2: 4, n3: 4, n4: 4, ...COMMON },
+  solo: { n0: 3, n1: 3, n2: 3, n3: 3, n4: 3, ...COMMON },
   team: { n0: 3, n1: 3, n2: 3, n3: 3, n4: 3, ...COMMON },
 };
+// Beginners' game: the cards with tricky rules are left out (the deck is just smaller).
+export const BEGINNER_OUT = ['guard', 'choose', 'copy', 'tornado', 'curse', 'extra', 'freeze', 'n20'];
 
 export const REVEAL_MS = 3000;
 export const GOLDEN_MS = 5000;
 export const ROUNDS = 5;
-// Default plan: rounds 1-3 normal, 4 doubled, 5 blind. Each round: 'normal' | 'double' | 'blind' | 'five' (5 cards).
+// Default plan: rounds 1-3 normal, 4 doubled, 5 blind.
+// A round kind mixes up to three choices, joined with '+':
+//   cards: 4 (normal) | 'five' (High 5: 5 cards) | 'rush' (3 cards)
+//   view:  normal (see 2) | 'blind' (see none) | 'open' (everyone sees every card before "ready")
+//   'double': points ×2
+// e.g. 'rush+open+double'. Plain 'normal' = none of them.
 export const DEFAULT_ROUNDS = ['normal', 'normal', 'normal', 'double', 'blind'];
-const ROUND_KINDS = ['normal', 'double', 'blind', 'five'];
+export function parseKind(k) {
+  const t = String(k || 'normal').split('+');
+  return {
+    cards: t.includes('five') ? 5 : t.includes('rush') ? 3 : 4,
+    view: t.includes('blind') ? 'blind' : t.includes('open') ? 'open' : 'normal',
+    double: t.includes('double'),
+  };
+}
+export function kindOf({ cards = 4, view = 'normal', double = false }) {
+  const t = [];
+  if (cards === 5) t.push('five'); else if (cards === 3) t.push('rush');
+  if (view === 'blind' || view === 'open') t.push(view);
+  if (double) t.push('double');
+  return t.join('+') || 'normal';
+}
+const KIND_TOKENS = ['normal', 'double', 'blind', 'five', 'rush', 'open'];
+export function validKind(k) {
+  if (typeof k !== 'string') return false;
+  const t = k.split('+');
+  if (!t.every((x) => KIND_TOKENS.includes(x)) || new Set(t).size !== t.length) return false;
+  if (t.includes('normal') && t.length > 1) return false;
+  if (t.includes('five') && t.includes('rush')) return false;
+  if (t.includes('blind') && t.includes('open')) return false;
+  return true;
+}
 
 export const isCmd = (name) => CARD_DEFS[name].kind === 'cmd';
 export const hasEffect = (name) => isCmd(name) || !!NUM_EFFECT[name];
@@ -149,8 +180,8 @@ function reveal(state, to, items, dur = REVEAL_MS) {
 }
 
 // ---------------------------------------------------------------- setup
-export function createGame({ mode, players, seed = Date.now(), rounds = DEFAULT_ROUNDS }) {
-  if (!Array.isArray(rounds) || rounds.length < 1 || rounds.length > 7 || rounds.some((k) => !ROUND_KINDS.includes(k))) rounds = DEFAULT_ROUNDS;
+export function createGame({ mode, players, seed = Date.now(), rounds = DEFAULT_ROUNDS, beginner = false }) {
+  if (!Array.isArray(rounds) || rounds.length < 1 || rounds.length > 7 || rounds.some((k) => !validKind(k))) rounds = DEFAULT_ROUNDS;
   if (mode === 'team' && players.length !== 4) fail('team mode needs 4 players');
   if (mode === 'solo' && (players.length < 3 || players.length > 4)) fail('solo mode needs 3-4 players');
   const state = {
@@ -160,13 +191,14 @@ export function createGame({ mode, players, seed = Date.now(), rounds = DEFAULT_
       id: pl.id, name: pl.name, av: pl.av || null, fr: pl.fr || null, bot: pl.bot || null, team: mode === 'team' ? i % 2 : i,
       slots: [], turnsPlayed: 0, skipNext: false, total: 0, roundScores: [], roundHands: [],
     })),
-    rounds: rounds.slice(), round: 0, tiebreak: 0, startIdx: -1, current: null,
+    rounds: rounds.map((k) => kindOf(parseKind(k))), beginner: !!beginner, round: 0, tiebreak: 0, startIdx: -1, current: null,
     stack: [], pending: null, lastActivated: null, floorCmd: null, clock: 0,
     banana: null, finalQueue: null, teamFinisher: null, deckOut: false,
     over: false, winners: null,
   };
   let n = 0;
   for (const [name, count] of Object.entries(DECK_COUNTS[mode])) {
+    if (beginner && BEGINNER_OUT.includes(name)) continue;
     for (let k = 0; k < count; k++) state.cards['c' + ++n] = name;
   }
   state.totalCards = n;
@@ -191,10 +223,11 @@ function startRound(state) {
   state.banana = null; state.finalQueue = null; state.teamFinisher = null; state.deckOut = false;
   for (const p of state.players) {
     p.slots = []; p.turnsPlayed = 0; p.skipNext = false; p.finished = false;
-    const nCards = roundType(state) === 'five' ? 5 : 4;
+    const nCards = parseKind(roundType(state)).cards;
     for (let k = 0; k < nCards; k++) giveCard(state, p, state.deck.pop());
   }
-  const blind = roundType(state) === 'blind';
+  const view = parseKind(roundType(state)).view;
+  const blind = view === 'blind';
   if (!blind) toFloor(state, state.deck.pop());
   state.startIdx = state.startIdx < 0 ? rint(state, state.players.length) : (state.startIdx + 1) % state.players.length;
   emit(state, { type: 'roundStart', to: 'all', round: state.round, kind: roundType(state), tiebreak: state.tiebreak });
@@ -203,7 +236,8 @@ function startRound(state) {
     for (const p of state.players) {
       // slots[0] is the right-most card on the player's screen (RTL row).
       // dur 0 = stays face up until everyone is ready.
-      reveal(state, [p.id], p.slots.slice(0, 2).map((s) => ({ p, s })), 0);
+      const seen = view === 'open' ? state.players.flatMap((q) => q.slots.map((s) => ({ p: q, s }))) : p.slots.slice(0, 2).map((s) => ({ p, s }));
+      reveal(state, [p.id], seen, 0);
     }
     setPending(state, { kind: 'ready', pids: state.players.map((p) => p.id), answers: {} });
     return;
@@ -1167,7 +1201,7 @@ function roundEnd(state) {
   // Cards still "in hand" (extra) at round end go back to the discard.
   toFloor(state, ...state.limbo.splice(0));
   const sums = state.players.map((p) => handValue(state, p));
-  const mult = roundType(state) === 'double' ? 2 : 1;
+  const mult = parseKind(roundType(state)).double ? 2 : 1;
   let unit; // per side (player in solo, team in team)
   if (state.mode === 'team') {
     unit = [0, 1].map((tm) => state.players.filter((p) => p.team === tm).reduce((a, p) => a + handValue(state, p), 0));
@@ -1229,7 +1263,7 @@ export function viewFor(state, pid) {
   }
   const top = topDiscard(state);
   return {
-    mode: state.mode, me: pid, round: state.round, rounds: (state.rounds || DEFAULT_ROUNDS).slice(), roundType: roundType(state), tiebreak: state.tiebreak,
+    mode: state.mode, me: pid, round: state.round, rounds: (state.rounds || DEFAULT_ROUNDS).slice(), roundType: roundType(state), beginner: !!state.beginner, tiebreak: state.tiebreak,
     current: state.current, banana: state.banana, lastLap: !!(state.finalQueue || state.teamFinisher), over: state.over, winners: state.winners,
     deckCount: state.deck.length,
     discardTop: top ? nameOf(state, top) : null,

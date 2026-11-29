@@ -21,7 +21,7 @@ function ac() {
   return ctx;
 }
 // recorded sounds (decoded once, after the first touch)
-const SAMPLES = { monkeyRec: 'sounds/monkey.mp3' };
+const SAMPLES = { monkeyRec: 'sounds/monkey.mp3', monkeyTap: 'sounds/monkey-tap.mp3', parrotTap: 'sounds/parrot-tap.mp3' };
 const bufs = {};
 function loadSamples() {
   for (const [k, url] of Object.entries(SAMPLES)) {
@@ -114,6 +114,8 @@ const S = {
   alert: () => { tone({ f: 740, type: 'square', dur: 0.1, vol: 0.12 }); tone({ f: 740, type: 'square', at: 0.16, dur: 0.1, vol: 0.12 }); },
   turn: () => { tone({ f: 784, type: 'sine', dur: 0.15, vol: 0.25 }); tone({ f: 1047, type: 'sine', at: 0.12, dur: 0.3, vol: 0.25 }); },
   tick: () => tone({ f: 1800, type: 'square', dur: 0.03, vol: 0.08 }),
+  monkeyTap: () => { if (!sample('monkeyTap', 1.0)) monkey(0.1); },
+  parrotTap: () => { if (!sample('parrotTap', 1.0)) monkey(0.08); },
   banana: () => { if (!sample('monkeyRec', 1.4)) { tone({ f: 110, f2: 70, type: 'sine', dur: 0.3, vol: 0.6 }); monkey(0.12); } },
   drum: () => { for (let i = 0; i < 8; i++) tone({ f: 130, f2: 80, type: 'sine', at: i * 0.07, dur: 0.08, vol: 0.25 + i * 0.03 }); tone({ f: 90, f2: 50, at: 0.6, dur: 0.4, vol: 0.6 }); },
   win: () => { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone({ f, type: 'triangle', at: i * 0.12, dur: i === 5 ? 0.6 : 0.14, vol: 0.25 })); },
