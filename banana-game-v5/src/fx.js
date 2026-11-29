@@ -1,6 +1,6 @@
 // Card motion: every change on the table is shown as cards flying from where
 // they were to where they are now, glowing on the way and for a moment after.
-import { cardSVG, backSVG } from './cards.js';
+import { cardSVG, backSVG } from './cards.js?v=43';
 
 const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let layer = null;

@@ -1001,3 +1001,12 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .seg button.stn.lf span { font-size: .95rem !important; }
 .rp.ro span { white-space: nowrap; }
 .rp-row .rp-n { white-space: nowrap !important; padding: 7px 34px 5px !important; display: inline-block; width: auto !important; flex: none !important; }
+/* rounds: one compact line per round, tap to open its modes */
+.rp-row { margin-top: 4px !important; gap: 6px !important; }
+.rp-head { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: rgba(42,10,4,.28); border-radius: 14px; padding: 5px 8px; cursor: pointer; color: var(--cream); font: inherit; }
+.rp-head .rp-n { flex: none; }
+.rp-head .rp-kind { flex: 1; text-align: start; font-family: var(--display); font-size: 1.05rem; color: #ffe9a6; text-shadow: 0 2px 0 rgba(42,10,4,.8); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.rp-head .rp-arr { font-style: normal; color: #ffd84d; font-size: .9rem; }
+.rp-row.open .rp-head { background: rgba(42,10,4,.45); }
+/* big board: repeat the planks downwards instead of stretching them */
+.screen .board { border-image-repeat: stretch round !important; }

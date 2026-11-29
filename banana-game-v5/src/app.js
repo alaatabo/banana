@@ -1,14 +1,14 @@
-import { learnHTML, LEARN } from './learn.js';
-import { pickBotNames } from './bot.js';
-import { play as sfx, soundOn, setSound } from './sfx.js';
-import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js';
-import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js';
-import { Host } from './host.js';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js';
-import { NUM_EFFECT } from './engine.js';
-import * as Net from './net.js';
-import { isLocalOnly } from './store.js';
-import * as FX from './fx.js';
+import { learnHTML, LEARN } from './learn.js?v=43';
+import { pickBotNames } from './bot.js?v=43';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=43';
+import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=43';
+import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=43';
+import { Host } from './host.js?v=43';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=43';
+import { NUM_EFFECT } from './engine.js?v=43';
+import * as Net from './net.js?v=43';
+import { isLocalOnly } from './store.js?v=43';
+import * as FX from './fx.js?v=43';
 
 const $app = document.getElementById('app');
 const APP_DATE = '٢٩ نوفمبر ٢٠٢٦';
@@ -542,9 +542,11 @@ function roundsPicker(scope, rounds, editable) {
   if (!editable) return `<div class="rp ro">${rounds.map((k, i) => `<span><b>${AR[i]}</b>${kindLabel(k)}</span>`).join('')}</div>`;
   return `<div class="rp">
     <div class="rp-count">${[1, 2, 3, 4, 5, 6, 7].map((n) => `<button class="stn sq" data-rc="${scope}|${n}" aria-pressed="${rounds.length === n}"><span>${AR[n - 1]}</span></button>`).join('')}</div>
-    ${rounds.map((k, i) => `<div class="rp-row"><span class="rp-n">الجولة ${AR[i]}</span><div class="seg rp-seg">
+    ${rounds.map((k, i) => { const open = ui.openRound === `${scope}|${i}`; return `<div class="rp-row ${open ? 'open' : ''}">
+      <button class="rp-head" data-ro="${scope}|${i}" aria-expanded="${open}"><span class="rp-n">الجولة ${AR[i]}</span><span class="rp-kind">${kindLabel(k)}</span><i class="rp-arr">${open ? '▲' : '▼'}</i></button>
+      ${open ? `<div class="seg rp-seg">
       <button class="stn lf" data-rk="${scope}|${i}|normal" aria-pressed="${k === 'normal'}"><span>عادي</span></button>
-      ${KTOK.map(([v, l]) => `<button class="stn lf" data-rk="${scope}|${i}|${v}" aria-pressed="${kToks(k).includes(v)}"><span>${l}</span></button>`).join('')}</div></div>`).join('')}
+      ${KTOK.map(([v, l]) => `<button class="stn lf" data-rk="${scope}|${i}|${v}" aria-pressed="${kToks(k).includes(v)}"><span>${l}</span></button>`).join('')}</div>` : ''}</div>`; }).join('')}
   </div>`;
 }
 // Tap a mode: switch it on/off; anything that clashes with it goes off.
@@ -1264,7 +1266,7 @@ function ownerSheet() {
 }
 
 $app.addEventListener('click', (ev) => {
-  const t = ev.target.closest('[data-rc],[data-rk],[data-fr],[data-pin],[data-ph],[data-tb],[data-av],[data-lp],[data-gr],[data-go],[data-seg],[data-act-ui],[data-a],[data-ui],[data-slot],[data-pile],[data-target],[data-player],[data-option],[data-clear],[data-delegate],[data-extra],[data-sheet],[data-close],[data-lobby]');
+  const t = ev.target.closest('[data-ro],[data-rc],[data-rk],[data-fr],[data-pin],[data-ph],[data-tb],[data-av],[data-lp],[data-gr],[data-go],[data-seg],[data-act-ui],[data-a],[data-ui],[data-slot],[data-pile],[data-target],[data-player],[data-option],[data-clear],[data-delegate],[data-extra],[data-sheet],[data-close],[data-lobby]');
   if (!t) return;
   const d = t.dataset;
   if (t.tagName === 'BUTTON' && !d.slot) sfx('tap');
@@ -1275,6 +1277,7 @@ $app.addEventListener('click', (ev) => {
   if (d.lp != null) { ui.learnPage = +d.lp; return render(); }
   if (d.go === 'rules') ui.learnPage = 0;
   if (d.go) { ui.error = ''; ui.screen = d.go; return render(); }
+  if (d.ro) { ui.openRound = ui.openRound === d.ro ? null : d.ro; return render(); }
   if (d.rc) { const [sc, n] = d.rc.split('|'); const cur = validRounds(sc === 'l' ? ui.lobby && ui.lobby.settings.rounds : ui.setup.rounds); const next = Array.from({ length: +n }, (_, i) => cur[i] || 'normal'); return setRounds(sc, next); }
   if (d.rk) { const [sc, i, k] = d.rk.split('|'); const cur = validRounds(sc === 'l' ? ui.lobby && ui.lobby.settings.rounds : ui.setup.rounds).slice(); cur[+i] = toggleKind(cur[+i], k); return setRounds(sc, cur); }
   if (d.seg) {
