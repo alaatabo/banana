@@ -130,7 +130,8 @@ const S = {
     o.connect(f).connect(g).connect(master); o.start(t); l.start(t); o.stop(t + 1.3); l.stop(t + 1.3); },
   cMagic: () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone({ f, type: 'sine', at: i * 0.07, dur: 0.35, vol: 0.12 })); noise({ dur: 0.6, freq: 6000, vol: 0.06, type: 'highpass' }); },
   cTrash: () => { noise({ dur: 0.25, freq: 1800, q: 2, vol: 0.5 }); [420, 1130, 2370, 3100].forEach((f, i) => tone({ f, type: 'triangle', at: 0.02, dur: 0.5 - i * 0.08, vol: 0.12 })); tone({ f: 90, f2: 50, dur: 0.18, vol: 0.3 });
-    [[523, 0.26], [659, 0.34], [784, 0.42], [1047, 0.52]].forEach(([f, a], i) => tone({ f, type: 'triangle', at: a, dur: i === 3 ? 0.35 : 0.12, vol: 0.16 })); },
+},
+  cWin: () => { [[523, 0], [659, 0.09], [784, 0.18], [1047, 0.29]].forEach(([f, a], i) => { tone({ f, type: 'triangle', at: a, dur: i === 3 ? 0.45 : 0.14, vol: 0.32 }); tone({ f: f * 2, type: 'sine', at: a, dur: i === 3 ? 0.4 : 0.12, vol: 0.08 }); }); },
   cParrot: () => { if (!sample('parrotTap', 0.9)) monkey(0); },
   cCurse: () => { if (!sample('curseRec', 1)) S.magic(); },
   cBubble: () => { for (let i = 0; i < 7; i++) tone({ f: 260 + i * 60 + Math.random() * 80, f2: 700 + i * 120, at: i * 0.09, dur: 0.08, vol: 0.2 }); },

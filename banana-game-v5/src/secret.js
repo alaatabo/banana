@@ -8,7 +8,7 @@ const CODE = ['R', 'logo', 'L', 'R', 'L', 'logo'];
 const OWNER_TAPS = 7;
 const OWNER_PIN = '159753';
 
-import { FRAME_SCALE } from './avatars.js?v=44';
+import { FRAME_SCALE } from './avatars.js?v=45';
 
 export const GIFTS = [
   ...FRAME_SCALE.map((_, i) => ({ id: 'f' + (i + 1), kind: 'frame', src: `gifts/frame${i + 1}.webp` })),
