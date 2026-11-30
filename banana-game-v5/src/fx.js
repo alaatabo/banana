@@ -1,6 +1,6 @@
 // Card motion: every change on the table is shown as cards flying from where
 // they were to where they are now, glowing on the way and for a moment after.
-import { cardSVG, backSVG } from './cards.js?v=43';
+import { cardSVG, backSVG } from './cards.js?v=44';
 
 const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let layer = null;
@@ -180,4 +180,87 @@ export function cmdFly(fromEl, toEls, face, label, { hot = false } = {}) {
     });
   });
   return Promise.all(runs);
+}
+
+// ---------------------------------------------------------------- characters
+// Each command has a character that jumps out of its card and does the job.
+export const CHAR = { buzz: 'bee', choose: 'wizard', clear: 'trash', copy: 'parrot', curse: 'mummy', extra: 'octopus', freeze: 'penguin', golden: 'gold1', guard: 'gorilla1', plus: 'elephant1', swap: 'monkeyHappy', tornado: 'tornado-anim' };
+const cRect = (r) => ({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+export function sprite(name, size = 74) {
+  const el = document.createElement('img');
+  el.src = `cards/chars/${name}.webp`; el.className = 'chr'; el.alt = '';
+  el.style.height = size + 'px';
+  fxLayer().appendChild(el);
+  return el;
+}
+const put = (el, x, y, extra = '') => `translate(${x}px, ${y}px) translate(-50%, -50%) ${extra}`;
+// A character walks/flies from point a to point b (centres).
+export function move(el, a, b, dur = 500, { lift = 30, ease = 'ease-in-out', from = '', to = '' } = {}) {
+  if (reduce) return Promise.resolve();
+  const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift };
+  return el.animate([{ transform: put(el, a.x, a.y, from) }, { transform: put(el, mid.x, mid.y, to || from) }, { transform: put(el, b.x, b.y, to) }],
+    { duration: dur, easing: ease, fill: 'forwards' }).finished.catch(() => {});
+}
+export function pop(el, at) {
+  el.style.transform = put(el, at.x, at.y);
+  return el.animate([{ transform: put(el, at.x, at.y, 'scale(0)') }, { transform: put(el, at.x, at.y, 'scale(1.15)'), offset: 0.7 }, { transform: put(el, at.x, at.y, 'scale(1)') }], { duration: 240, fill: 'forwards' }).finished.catch(() => {});
+}
+export function vanish(el, at) {
+  return el.animate([{ transform: put(el, at.x, at.y, 'scale(1)'), opacity: 1 }, { transform: put(el, at.x, at.y, 'scale(.3)'), opacity: 0 }], { duration: 200, fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
+}
+export function shakeScreen() {
+  const a = document.getElementById('app');
+  if (a && !reduce) a.animate([{ translate: '0 0' }, { translate: '-6px 3px' }, { translate: '5px -3px' }, { translate: '-3px 2px' }, { translate: '0 0' }], { duration: 260 });
+}
+export function puffs(at, n = 6, color) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('div'); p.className = 'chr-puff'; if (color) p.style.background = color;
+    fxLayer().appendChild(p);
+    const dx = (Math.random() - 0.5) * 60, dy = -20 - Math.random() * 30;
+    p.animate([{ transform: put(p, at.x, at.y, 'scale(.3)'), opacity: 0.9 }, { transform: put(p, at.x + dx, at.y + dy, 'scale(1.6)'), opacity: 0 }], { duration: 520, fill: 'forwards' }).finished.catch(() => {}).then(() => p.remove());
+  }
+}
+export function sparks(at, n = 10, r = 40) {
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('div'); p.className = 'chr-spark'; fxLayer().appendChild(p);
+    const a = (Math.PI * 2 * i) / n;
+    p.animate([{ transform: put(p, at.x, at.y), opacity: 1 }, { transform: put(p, at.x + Math.cos(a) * r, at.y + Math.sin(a) * r, 'scale(.2)'), opacity: 0 }], { duration: 450, fill: 'forwards' }).finished.catch(() => {}).then(() => p.remove());
+  }
+}
+export function rectCenter(r) { return r ? cRect(r) : null; }
+// Two pictures swapped back and forth (golden monkey's glasses).
+export function flicker(el, a, b, ms = 260) { let f = 0; return setInterval(() => { f ^= 1; el.src = `cards/chars/${f ? b : a}.webp`; }, ms); }
+
+// The command card rises from the floor and grows in the middle; then its
+// character jumps out and goes to whoever the command is played on.
+export function charFly(fromEl, toEls, face, label, { hot = false, char, size = 76, onArrive } = {}) {
+  if (!fromEl || reduce) return wait(reduce ? 400 : 0);
+  const a = fromEl.getBoundingClientRect();
+  const ax = a.left + a.width / 2, ay = a.top + a.height / 2;
+  const w = 64, h = w * 1.4;
+  const cx = window.innerWidth / 2, cy = Math.min(window.innerHeight * 0.42, ay);
+  const card = document.createElement('div');
+  card.className = 'cmdfly' + (hot ? ' hot' : '');
+  card.style.width = w + 'px'; card.style.height = h + 'px';
+  card.innerHTML = cardSVG(face) + (label ? `<span class="cf-lbl">${label}</span>` : '');
+  fxLayer().appendChild(card);
+  const at = (x, y, sc) => `translate(${x - w / 2}px, ${y - h / 2}px) scale(${sc})`;
+  const grow = card.animate([{ transform: at(ax, ay, 0.8), opacity: 0.6 }, { transform: at(cx, cy, 1.7), opacity: 1, offset: 0.45 }, { transform: at(cx, cy, 1.7), opacity: 1 }], { duration: 650, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+  return grow.then(async () => {
+    const targets = (toEls || []).filter(Boolean);
+    card.animate([{ opacity: 1 }, { opacity: 0, transform: at(cx, cy, 1.2) }], { duration: 260, fill: 'forwards' }).finished.catch(() => {}).then(() => card.remove());
+    const runs = (targets.length ? targets : [null]).map(async (t) => {
+      const s = sprite(char, size);
+      const c0 = { x: cx, y: cy };
+      await pop(s, c0);
+      if (!t) { await wait(250); return vanish(s, c0); }
+      const b = cRect(t.getBoundingClientRect());
+      const end = { x: b.x, y: b.y - size * 0.35 };
+      await move(s, c0, end, 520, { lift: 40 });
+      t.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 350 });
+      if (onArrive) await onArrive(s, end, t);
+      return vanish(s, end);
+    });
+    await Promise.all(runs);
+  });
 }

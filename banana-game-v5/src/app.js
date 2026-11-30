@@ -1,17 +1,17 @@
-import { learnHTML, LEARN } from './learn.js?v=43';
-import { pickBotNames } from './bot.js?v=43';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=43';
-import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=43';
-import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=43';
-import { Host } from './host.js?v=43';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=43';
-import { NUM_EFFECT } from './engine.js?v=43';
-import * as Net from './net.js?v=43';
-import { isLocalOnly } from './store.js?v=43';
-import * as FX from './fx.js?v=43';
+import { learnHTML, LEARN } from './learn.js?v=44';
+import { pickBotNames } from './bot.js?v=44';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=44';
+import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=44';
+import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=44';
+import { Host } from './host.js?v=44';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=44';
+import { NUM_EFFECT } from './engine.js?v=44';
+import * as Net from './net.js?v=44';
+import { isLocalOnly } from './store.js?v=44';
+import * as FX from './fx.js?v=44';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٢٩ نوفمبر ٢٠٢٦';
+const APP_DATE = '٣٠ نوفمبر ٢٠٢٦';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -144,11 +144,30 @@ function gateOf(e) {
   return null;
 }
 const OPTION_EN = { observe: 'Observe', shuffle: 'Shuffle', skip: 'Skip', peek: 'Peek', activate: 'Activate' };
+const CHAR_SND = { buzz: 'cBee', choose: 'cMagic', copy: 'cParrot', curse: 'cCurse', extra: 'cBubble', freeze: 'cFreeze', golden: 'cGolden', guard: 'cGorilla', plus: 'cElephant', swap: 'cSwap', tornado: 'cTornado', clear: 'cMagic' };
 function flyCmd(f) {
   const from = $app.querySelector('[data-pile="discard"]');
   const to = f.to === 'deck' ? [$app.querySelector('[data-pile="deck"]')] : f.to.map((pid) => $app.querySelector(`[data-who="${pid}"] .avatar`));
-  sfx(FX_CARD[f.card] || 'magic');
-  return FX.cmdFly(from, to, f.card, f.label, { hot: f.hot });
+  const char = FX.CHAR[f.card];
+  if (!char) { sfx(FX_CARD[f.card] || 'magic'); return FX.cmdFly(from, to, f.card, f.label, { hot: f.hot }); }
+  setTimeout(() => sfx(CHAR_SND[f.card]), 600);
+  let onArrive;
+  if (f.card === 'golden') onArrive = (s, at) => { // stays and plays with its glasses while the cards are shown
+    const g = FX.sprite('gold1', 76); g.style.transform = `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)`;
+    const tk = FX.flicker(g, 'gold1', 'gold2'); s.style.opacity = 0;
+    setTimeout(() => { clearInterval(tk); FX.vanish(g, at); }, 3800);
+  };
+  if (f.card === 'guard') onArrive = (s, at) => gorillaSlam(s, at);
+  if (f.card === 'choose' && f.to === 'deck') onArrive = async (s, at) => { FX.sparks(at, 8, 30); await FX.wait(200); };
+  return FX.charFly(from, to, f.card, f.label, { hot: f.hot, char, onArrive, size: f.card === 'tornado' ? 92 : 76 });
+}
+async function gorillaSlam(s, at) {
+  s.src = 'cards/chars/gorilla1.webp';
+  await s.animate([{ transform: `translate(${at.x}px, ${at.y}px) translate(-50%, -50%)` }, { transform: `translate(${at.x}px, ${at.y - 24}px) translate(-50%, -50%) scale(1.1)` }], { duration: 160, fill: 'forwards' }).finished.catch(() => {});
+  s.src = 'cards/chars/gorilla2.webp';
+  await s.animate([{ transform: `translate(${at.x}px, ${at.y - 24}px) translate(-50%, -50%) scale(1.1)` }, { transform: `translate(${at.x}px, ${at.y + 8}px) translate(-50%, -50%) scaleY(.92) scaleX(1.06)` }, { transform: `translate(${at.x}px, ${at.y + 4}px) translate(-50%, -50%)` }], { duration: 160, fill: 'forwards' }).finished.catch(() => {});
+  sfx('cSlam'); FX.shakeScreen(); FX.puffs({ x: at.x, y: at.y + 30 }, 7);
+  await FX.wait(450);
 }
 
 const fxIdle = () => new Promise((res) => FX.enqueue(() => res()));
@@ -253,6 +272,10 @@ function announce(card, title, onMe = false, desc = null) {
 function animate(events, B, A, oldView) {
   const hand = (pid) => A['hand:' + pid] || B['hand:' + pid];
   const handB = (pid) => B['hand:' + pid] || A['hand:' + pid];
+  const C = FX.rectCenter;
+  const faces = {};
+  for (const e of events) if (e.type === 'reveal') for (const it of e.items) if (it.slotId && it.card) faces[it.slotId] = it.card;
+  const av = (pid) => { const el = $app.querySelector(`[data-who="${pid}"] .avatar`); return el ? C(el.getBoundingClientRect()) : C(hand(pid)); };
   for (const e of events) {
     switch (e.type) {
       case 'roundStart': {
@@ -332,22 +355,63 @@ function animate(events, B, A, oldView) {
         });
         break;
       case 'gave':
-        FX.enqueue(async () => { if (e.card) await FX.flyShow(B.discard, A[e.slotId], e.card); else await FX.fly(B.discard, A[e.slotId], { dur: 620 }); lightUp([e.slotId]); });
+        FX.enqueue(async () => {
+          const bee = !e.penalty && A[e.slotId] && B.discard ? FX.sprite('bee', 62) : null;
+          if (bee) { const a = C(B.discard), b = C(A[e.slotId]); FX.pop(bee, { x: a.x + 20, y: a.y - 40 }); setTimeout(() => FX.move(bee, { x: a.x + 20, y: a.y - 40 }, { x: b.x + 18, y: b.y - 36 }, 1100, { lift: 70 }), 250); }
+          if (e.card) await FX.flyShow(B.discard, A[e.slotId], e.card); else await FX.fly(B.discard, A[e.slotId], { dur: 620 });
+          if (bee) FX.vanish(bee, C(A[e.slotId]));
+          lightUp([e.slotId]);
+        });
         break;
       case 'swapped':
         FX.enqueue(async () => {
+          const ra = B[e.a] || A[e.a], rb = B[e.b] || A[e.b];
+          const m1 = ra && rb ? FX.sprite('monkeyHappy', 60) : null, m2 = m1 ? FX.sprite('monkeySad', 56) : null;
+          if (m1) {
+            const d = C(A.discard || ra), pa = C(ra), pb = C(rb), up = (p) => ({ x: p.x, y: p.y - 34 });
+            FX.pop(m1, d); FX.pop(m2, d);
+            await Promise.all([FX.move(m1, d, up(pa), 380), FX.move(m2, d, up(pb), 380)]);
+            FX.move(m1, up(pa), up(pb), 700); FX.move(m2, up(pb), up(pa), 700);
+          }
           await Promise.all([FX.fly(B[e.a], A[e.b], { dur: 700 }), FX.fly(B[e.b], A[e.a], { dur: 700 })]);
+          if (m1) { FX.vanish(m1, C(A[e.b] || rb)); FX.vanish(m2, C(A[e.a] || ra)); }
           lightUp([e.a, e.b]);
         });
         break;
       case 'replaced':
-        FX.enqueue(async () => { await FX.fly(B.deck, A[e.slotId], { dur: 520 }); lightUp([e.slotId]); });
+        FX.enqueue(async () => {
+          const r = A[e.slotId] || B[e.slotId];
+          const old = faces[e.slotId];
+          if (r && old) { // everyone sees what was taken, then it turns to dust
+            const p = C(r), m = FX.sprite('mummy', 66);
+            FX.pop(m, { x: p.x + 44, y: p.y - 10 });
+            await FX.fly(r, { left: r.left, top: r.top - 30, width: r.width * 1.5, height: r.height * 1.5 }, { face: old, dur: 300 });
+            ghostSlot(e.slotId, 1600); render();
+            const big = { left: p.x - r.width * 0.8, top: p.y - 30 - r.height * 0.8, width: r.width * 1.6, height: r.height * 1.6 };
+            await FX.fly(big, big, { face: old, dur: 700 });
+            FX.puffs({ x: p.x, y: p.y - 20 }, 8, 'radial-gradient(circle, rgba(230,200,130,.9), rgba(120,80,30,0))');
+            const d = C(A.deck);
+            await FX.move(m, { x: p.x + 44, y: p.y - 10 }, { x: d.x + 30, y: d.y - 20 }, 320);
+            await Promise.all([FX.move(m, { x: d.x + 30, y: d.y - 20 }, { x: p.x + 44, y: p.y - 10 }, 420), FX.fly(B.deck, A[e.slotId], { dur: 420 })]);
+            FX.vanish(m, { x: p.x + 44, y: p.y - 10 });
+          } else await FX.fly(B.deck, A[e.slotId], { dur: 520 });
+          lightUp([e.slotId]);
+        });
         break;
       case 'tornado':
         FX.enqueue(async () => {
           const ids = slotsOf(ui.view, e.pid);
-          await Promise.all(ids.map((id, i) => FX.fly(B[id] || A[id], A.discard, { dur: 520, delay: i * 60 })));
-          await Promise.all(ids.map((id, i) => FX.fly(A.deck, A[id], { dur: 520, delay: i * 60 })));
+          const h = hand(e.pid), c = h ? C(h) : null;
+          const t = c ? FX.sprite('tornado-anim', 110) : null;
+          if (t) FX.pop(t, c);
+          for (const id of ids) ghostSlot(id, 3000); render();
+          // the cards turn face-up for a moment, then the wind takes them
+          await Promise.all(ids.map((id) => { const r = B[id] || A[id]; return r && faces[id] ? FX.fly(r, { left: r.left, top: r.top - 20, width: r.width * 1.3, height: r.height * 1.3 }, { face: faces[id], dur: 300 }) : null; }));
+          await Promise.all(ids.map((id, i) => { const r = B[id] || A[id]; const lift = r && { left: r.left, top: r.top - 20, width: r.width * 1.3, height: r.height * 1.3 };
+            return r && c ? FX.fly(lift, { left: c.x - 20 + Math.cos(i * 1.6) * 30, top: c.y - 60 + Math.sin(i * 1.6) * 24, width: 40, height: 56 }, { face: faces[id], dur: 900, delay: 400 }) : null; }));
+          await Promise.all(ids.map((id, i) => FX.fly({ left: c ? c.x - 20 : 0, top: c ? c.y - 60 : 0, width: 40, height: 56 }, A.discard, { face: faces[id], dur: 520, delay: i * 70 })));
+          if (t) FX.vanish(t, c);
+          await Promise.all(ids.map((id, i) => FX.fly(A.deck, A[id], { dur: 480, delay: i * 70 })));
           lightUp(ids);
         });
         break;
@@ -359,20 +423,57 @@ function animate(events, B, A, oldView) {
           lightUp(ids, 'none');
         });
         break;
-      case 'plus': case 'freeze':
-        FX.enqueue(async () => { await FX.fly(B.discard, A[e.slotId], { face: e.card, dur: 650 }); lightUp([e.slotId]); });
+      case 'plus':
+        FX.enqueue(async () => {
+          const r = A[e.slotId]; if (!r) return;
+          const p = C(r), d = C(B.discard || r), el = FX.sprite('elephant1', 74);
+          FX.pop(el, d);
+          await Promise.all([FX.move(el, d, { x: p.x, y: p.y - 40 }, 650, { lift: 20 }), FX.fly(B.discard, A[e.slotId], { face: e.card, dur: 650 })]);
+          el.src = 'cards/chars/elephant2.webp';
+          await FX.move(el, { x: p.x, y: p.y - 40 }, { x: p.x, y: p.y - 18 }, 150, { lift: 0, ease: 'ease-in', to: 'scaleY(.85) scaleX(1.1)' });
+          sfx('cThud'); FX.shakeScreen(); FX.puffs({ x: p.x, y: p.y + 10 }, 6);
+          lightUp([e.slotId]); await FX.wait(450); FX.vanish(el, { x: p.x, y: p.y - 18 });
+        });
+        break;
+      case 'freeze':
+        FX.enqueue(async () => {
+          const r = A[e.slotId]; if (!r) return;
+          const p = C(r), d = C(B.discard || r), pg = FX.sprite('penguin', 64);
+          FX.pop(pg, d);
+          await Promise.all([FX.move(pg, d, { x: p.x + 30, y: p.y - 20 }, 600, { lift: 10, to: 'rotate(8deg)' }), FX.fly(B.discard, A[e.slotId], { face: e.card, dur: 600 })]);
+          sfx('cCrack'); FX.sparks(p, 10, 34);
+          const ice = document.createElement('div'); ice.className = 'chr-ice';
+          Object.assign(ice.style, { left: r.left - 5 + 'px', top: r.top - 5 + 'px', width: r.width + 10 + 'px', height: r.height + 10 + 'px' });
+          document.getElementById('fx').appendChild(ice);
+          ice.animate([{ transform: 'scale(.2)', opacity: 0 }, { transform: 'scale(1.1)', opacity: 1 }, { transform: 'scale(1)', opacity: 1 }, { opacity: 0 }], { duration: 900 }).finished.catch(() => {}).then(() => ice.remove());
+          lightUp([e.slotId]); await FX.wait(400); FX.vanish(pg, { x: p.x + 30, y: p.y - 20 });
+        });
         break;
       case 'cleared':
-        if (e.what === 'card') FX.enqueue(() => FX.fly(B[e.slotId], A.discard, { flipTo: ui.view.discardTop, dur: 520 }));
+        if (e.what === 'card') FX.enqueue(async () => {
+          const r = B[e.slotId]; if (!r || e.card === 'guard') return FX.fly(B[e.slotId], A.discard, { flipTo: ui.view.discardTop, dur: 520 });
+          const p = C(r), at = { x: p.x, y: p.y - r.height * 1.4 }, can = FX.sprite('trash', 70);
+          await FX.pop(can, at);
+          await FX.fly(r, { left: at.x - r.width / 2, top: at.y - r.height, width: r.width * 0.6, height: r.height * 0.6 }, { flipTo: ui.view.discardTop, dur: 460 });
+          can.src = 'cards/chars/trashCard.webp'; sfx('cTrash');
+          can.animate([{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '10deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], { duration: 320 });
+          FX.puffs({ x: at.x, y: at.y - 20 }, 4); await FX.wait(500); FX.vanish(can, at);
+        });
         break;
       case 'activated':
         FX.enqueue(async () => {
+          const r0 = B[e.slotId] || A[e.slotId];
+          if (r0) { sfx('cMagic'); FX.sparks(C(r0), 14, 46); await FX.wait(300); }
           await Promise.all([FX.fly(B[e.slotId], A.discard, { face: e.card, dur: 560 }), FX.fly(B.discard, A[e.slotId], { face: 'choose', flipTo: 'back', dur: 560, delay: 150 })]);
           lightUp([e.slotId]);
         });
         break;
+      case 'guarded':
+        if (e.ok && !e.self) FX.enqueue(async () => { const at = av(e.pid); const g = FX.sprite('gorilla1', 72); sfx('cGorilla'); await FX.pop(g, at); await gorillaSlam(g, at); FX.vanish(g, at); });
+        break;
       case 'guardUsed':
         FX.enqueue(async () => {
+          if (e.ok) { const at = av(e.pid); const g = FX.sprite('gorilla1', 72); sfx('cGorilla'); await FX.pop(g, at); await gorillaSlam(g, at); FX.vanish(g, at); }
           if (e.ok) { await FX.fly(B[e.guardSlot], A.discard, { face: 'guard', dur: 560 }); lightUp([e.slotId]); }
           else if (e.newSlot) { await FX.flyShow(B.discard, A[e.newSlot], e.penalty); lightUp([e.newSlot]); }
         });

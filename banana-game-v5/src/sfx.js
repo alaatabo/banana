@@ -21,7 +21,7 @@ function ac() {
   return ctx;
 }
 // recorded sounds (decoded once, after the first touch)
-const SAMPLES = { monkeyRec: 'sounds/monkey.mp3', monkeyTap: 'sounds/monkey-tap.mp3', parrotTap: 'sounds/parrot-tap.mp3' };
+const SAMPLES = { monkeyRec: 'sounds/monkey.mp3', monkeyTap: 'sounds/monkey-tap.mp3', parrotTap: 'sounds/parrot-tap.mp3', gorillaRec: 'sounds/gorilla.mp3', freezeRec: 'sounds/freeze.mp3', tornadoRec: 'sounds/tornado.mp3', elephantRec: 'sounds/elephant.mp3', swapRec: 'sounds/swap.mp3', curseRec: 'sounds/curse.mp3' };
 const bufs = {};
 function loadSamples() {
   for (const [k, url] of Object.entries(SAMPLES)) {
@@ -122,6 +122,27 @@ const S = {
   lose: () => { [392, 370, 349, 330].forEach((f, i) => tone({ f, type: 'triangle', at: i * 0.2, dur: i === 3 ? 0.6 : 0.2, vol: 0.2 })); },
   gift: () => { S.magic(); tone({ f: 1568, type: 'triangle', at: 0.3, dur: 0.5, vol: 0.2 }); },
   monkey: () => monkey(0),
+  // command characters
+  cBee: () => { const t = now(), o = ctx.createOscillator(), l = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain(), f = ctx.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(190, t); o.frequency.linearRampToValueAtTime(240, t + 0.5); o.frequency.linearRampToValueAtTime(170, t + 1.1);
+    l.frequency.value = 28; lg.gain.value = 0.12; l.connect(lg).connect(g.gain); f.type = 'bandpass'; f.frequency.value = 900; f.Q.value = 0.8;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, t + 1.15);
+    o.connect(f).connect(g).connect(master); o.start(t); l.start(t); o.stop(t + 1.3); l.stop(t + 1.3); },
+  cMagic: () => { [1047, 1319, 1568, 2093, 2637].forEach((f, i) => tone({ f, type: 'sine', at: i * 0.07, dur: 0.35, vol: 0.12 })); noise({ dur: 0.6, freq: 6000, vol: 0.06, type: 'highpass' }); },
+  cTrash: () => { noise({ dur: 0.25, freq: 1800, q: 2, vol: 0.5 }); [420, 1130, 2370, 3100].forEach((f, i) => tone({ f, type: 'triangle', at: 0.02, dur: 0.5 - i * 0.08, vol: 0.12 })); tone({ f: 90, f2: 50, dur: 0.18, vol: 0.3 });
+    [[523, 0.26], [659, 0.34], [784, 0.42], [1047, 0.52]].forEach(([f, a], i) => tone({ f, type: 'triangle', at: a, dur: i === 3 ? 0.35 : 0.12, vol: 0.16 })); },
+  cParrot: () => { if (!sample('parrotTap', 0.9)) monkey(0); },
+  cCurse: () => { if (!sample('curseRec', 1)) S.magic(); },
+  cBubble: () => { for (let i = 0; i < 7; i++) tone({ f: 260 + i * 60 + Math.random() * 80, f2: 700 + i * 120, at: i * 0.09, dur: 0.08, vol: 0.2 }); },
+  cFreeze: () => { if (!sample('freezeRec', 1)) S.freeze(); },
+  cCrack: () => { for (let i = 0; i < 4; i++) noise({ at: i * 0.04, dur: 0.05, freq: 3500, vol: 0.35, type: 'highpass' }); tone({ f: 2600, f2: 3400, dur: 0.4, vol: 0.08 }); },
+  cGolden: () => { if (!sample('monkeyTap', 1)) monkey(0); },
+  cGorilla: () => { if (!sample('gorillaRec', 1)) tone({ f: 110, f2: 70, type: 'sawtooth', dur: 0.6, vol: 0.3 }); },
+  cSlam: () => { tone({ f: 70, f2: 35, dur: 0.4, vol: 0.6 }); noise({ dur: 0.3, freq: 400, vol: 0.5, type: 'lowpass' }); },
+  cElephant: () => { if (!sample('elephantRec', 1)) tone({ f: 330, f2: 620, type: 'sawtooth', dur: 0.7, vol: 0.25 }); },
+  cThud: () => { tone({ f: 60, f2: 30, dur: 0.35, vol: 0.7 }); noise({ dur: 0.2, freq: 300, vol: 0.4, type: 'lowpass' }); },
+  cSwap: () => { if (!sample('swapRec', 1)) monkey(0); },
+  cTornado: () => { if (!sample('tornadoRec', 1)) S.tornado(); },
   whoosh: () => noise({ dur: 0.35, freq: 500, sweep: 2600, vol: 0.28, q: 1.5 }),
   splat: () => { noise({ dur: 0.25, freq: 700, sweep: 200, vol: 0.6, q: 0.8, type: 'lowpass' }); tone({ f: 180, f2: 60, type: 'sine', dur: 0.2, vol: 0.5 }); noise({ at: 0.05, dur: 0.15, freq: 1800, vol: 0.2 }); },
 };

@@ -1010,3 +1010,7 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .rp-row.open .rp-head { background: rgba(42,10,4,.45); }
 /* big board: repeat the planks downwards instead of stretching them */
 .screen .board { border-image-repeat: stretch round !important; }
+.chr { position: fixed; left: 0; top: 0; z-index: 70; pointer-events: none; width: auto; filter: drop-shadow(0 6px 6px rgba(0,0,0,.45)); will-change: transform; }
+.chr-puff { position: fixed; left: 0; top: 0; width: 26px; height: 26px; border-radius: 50%; z-index: 69; pointer-events: none; background: radial-gradient(circle, rgba(255,250,230,.9), rgba(200,180,140,0)); }
+.chr-spark { position: fixed; left: 0; top: 0; width: 10px; height: 10px; z-index: 71; pointer-events: none; background: radial-gradient(circle, #fff 0 20%, #ffd84d 40%, rgba(255,170,0,0) 70%); }
+.chr-ice { position: fixed; z-index: 69; pointer-events: none; border-radius: 7px; background: linear-gradient(135deg, rgba(220,245,255,.85), rgba(120,200,240,.55) 50%, rgba(240,252,255,.9)); box-shadow: 0 0 12px #9fe3ff, inset 0 0 8px #fff; }
