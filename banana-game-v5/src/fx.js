@@ -1,6 +1,6 @@
 // Card motion: every change on the table is shown as cards flying from where
 // they were to where they are now, glowing on the way and for a moment after.
-import { cardSVG, backSVG } from './cards.js?v=45';
+import { cardSVG, backSVG } from './cards.js?v=46';
 
 const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let layer = null;
@@ -263,4 +263,13 @@ export function charFly(fromEl, toEls, face, label, { hot = false, char, size = 
     });
     await Promise.all(runs);
   });
+}
+
+// Ring around a slot for a few seconds so everyone sees which one it was.
+export function mark(r, ms = 2500) {
+  if (!r) return;
+  const m = document.createElement('div'); m.className = 'chr-mark';
+  Object.assign(m.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
+  fxLayer().appendChild(m);
+  m.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: ms }).finished.catch(() => {}).then(() => m.remove());
 }

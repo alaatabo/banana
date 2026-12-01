@@ -1,17 +1,17 @@
-import { learnHTML, LEARN } from './learn.js?v=45';
-import { pickBotNames } from './bot.js?v=45';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=45';
-import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=45';
-import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=45';
-import { Host } from './host.js?v=45';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=45';
-import { NUM_EFFECT } from './engine.js?v=45';
-import * as Net from './net.js?v=45';
-import { isLocalOnly } from './store.js?v=45';
-import * as FX from './fx.js?v=45';
+import { learnHTML, LEARN } from './learn.js?v=46';
+import { pickBotNames } from './bot.js?v=46';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=46';
+import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=46';
+import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=46';
+import { Host } from './host.js?v=46';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=46';
+import { NUM_EFFECT } from './engine.js?v=46';
+import * as Net from './net.js?v=46';
+import { isLocalOnly } from './store.js?v=46';
+import * as FX from './fx.js?v=46';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٣٠ نوفمبر ٢٠٢٦';
+const APP_DATE = '١ ديسمبر ٢٠٢٦';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -369,15 +369,22 @@ function animate(events, B, A, oldView) {
       case 'swapped':
         FX.enqueue(async () => {
           const ra = B[e.a] || A[e.a], rb = B[e.b] || A[e.b];
-          if (!ra || !rb) return;
-          const z = CH() * 0.8, m1 = FX.sprite('monkeyHappy', z), m2 = FX.sprite('monkeySad', z * 0.95);
-          const d = C(A.discard || ra), fa = frontOf(ra, z), fb = frontOf(rb, z);
-          sfx('cSwap'); FX.pop(m1, d); FX.pop(m2, d);
-          await Promise.all([FX.move(m1, d, fa, 450), FX.move(m2, d, fb, 450)]);
-          FX.move(m1, fa, frontOf(A[e.b] || rb, z), 750); FX.move(m2, fb, frontOf(A[e.a] || ra, z), 750);
-          await Promise.all([FX.fly(B[e.a], A[e.b], { dur: 750 }), FX.fly(B[e.b], A[e.a], { dur: 750 })]);
-          lightUp([e.a, e.b]); await FX.wait(150);
-          FX.vanish(m1, frontOf(A[e.b] || rb, z)); FX.vanish(m2, frontOf(A[e.a] || ra, z));
+          if (!ra || !rb) { await Promise.all([FX.fly(B[e.a], A[e.b], { dur: 700 }), FX.fly(B[e.b], A[e.a], { dur: 700 })]); lightUp([e.a, e.b]); return; }
+          // the glowing-eyed monkey stands at the player who swaps, the sad one at the victim
+          const z = CH() * 0.85, fa = frontOf(ra, z), fb = frontOf(rb, z);
+          const m1 = FX.sprite('monkeyHappy', z), m2 = FX.sprite('monkeySad', z);
+          sfx('cSwap'); await Promise.all([FX.pop(m1, fa), FX.pop(m2, fb)]);
+          await FX.wait(250);
+          // they pick the cards up…
+          ghostSlot(e.a, 4000); ghostSlot(e.b, 4000); render();
+          m1.src = 'cards/chars/monkeyHappyCard.webp'; m2.src = 'cards/chars/monkeySadCard.webp';
+          await FX.wait(200);
+          // …and swap places
+          const ta = frontOf(A[e.b] || rb, z), tb = frontOf(A[e.a] || ra, z);
+          await Promise.all([FX.move(m1, fa, ta, 800, { lift: 50 }), FX.move(m2, fb, tb, 800, { lift: 50 })]);
+          m1.src = 'cards/chars/monkeyHappy.webp'; m2.src = 'cards/chars/monkeySad.webp';
+          lightUp([e.a, e.b]); await FX.wait(250);
+          FX.vanish(m1, ta); FX.vanish(m2, tb);
         });
         break;
       case 'replaced':
@@ -518,12 +525,14 @@ function animate(events, B, A, oldView) {
       case 'cleared':
         if (e.what === 'card') FX.enqueue(async () => {
           const r = B[e.slotId]; if (!r || e.card === 'guard') return FX.fly(B[e.slotId], A.discard, { flipTo: ui.view.discardTop, dur: 520 });
-          const z = CH() * 0.85, at = frontOf(r, z), can = FX.sprite('trash', z);
+          // the bin stands on the floor pile in the middle; the card leaves its plank and drops in
+          const d = A.discard || B.discard, dc = C(d), z = CH() * 1.05, at = { x: dc.x, y: dc.y - z * 0.15 }, can = FX.sprite('trash', z);
+          FX.mark(r, 2600);
           await FX.pop(can, at);
-          await FX.fly(r, { left: at.x - r.width * 0.3, top: at.y - z * 0.45, width: r.width * 0.6, height: r.height * 0.6 }, { flipTo: ui.view.discardTop, dur: 480 });
+          await FX.fly(r, { left: at.x - r.width * 0.35, top: at.y - z * 0.55, width: r.width * 0.7, height: r.height * 0.7 }, { flipTo: ui.view.discardTop, dur: 560 });
           can.src = 'cards/chars/trashCard.webp'; sfx('cTrash'); setTimeout(() => sfx('cWin'), 250);
           can.animate([{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '10deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], { duration: 320 });
-          FX.puffs({ x: at.x, y: at.y - z * 0.3 }, 4); await FX.wait(650); FX.vanish(can, at);
+          FX.puffs({ x: at.x, y: at.y - z * 0.35 }, 4); await FX.wait(800); FX.vanish(can, at);
         });
         break;
       case 'activated':
