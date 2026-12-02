@@ -1,14 +1,14 @@
-import { learnHTML, LEARN } from './learn.js?v=48';
-import { pickBotNames } from './bot.js?v=48';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=48';
-import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=48';
-import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=48';
-import { Host } from './host.js?v=48';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=48';
-import { NUM_EFFECT } from './engine.js?v=48';
-import * as Net from './net.js?v=48';
-import { isLocalOnly } from './store.js?v=48';
-import * as FX from './fx.js?v=48';
+import { learnHTML, LEARN } from './learn.js?v=49';
+import { pickBotNames } from './bot.js?v=49';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=49';
+import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=49';
+import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=49';
+import { Host } from './host.js?v=49';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=49';
+import { NUM_EFFECT } from './engine.js?v=49';
+import * as Net from './net.js?v=49';
+import { isLocalOnly } from './store.js?v=49';
+import * as FX from './fx.js?v=49';
 
 const $app = document.getElementById('app');
 const APP_DATE = '٢ ديسمبر ٢٠٢٦';
@@ -186,6 +186,8 @@ async function pumpUpdates() {
   try {
     while (updQ.length) {
       const [view, events] = updQ.shift();
+      // Extra cards stay hidden until the octopus brings them
+      if (events.some((e) => e.type === 'effect' && e.card === 'extra')) ui.xReady = false;
       if (ui.screen !== 'game') { applyUpdate(view, events); continue; }
       let rest = events;
       for (;;) {
@@ -1144,7 +1146,7 @@ function seatHTML(o, pos, pick, picked, pplayers) {
   if (v.holding && v.holding.extra && v.holding.pid === o.id) {
     const pc = isMe && v.pending && v.pending.kind === 'extra' ? v.pending.cards : null;
     const n = pc ? pc.length : v.holding.n;
-    const held = isMe ? ui.sel.extraIdx : n - 1;
+    const held = isMe ? (ui.sel.extraIdx ?? 0) : n - 1;
     xtra = `<div class="xtra ${ui.xReady === false ? 'pre' : ''}" data-xtra="${o.id}">${Array.from({ length: n }, (_, i) => `<div class="xc ${pc && ui.sel.extraIdx === i ? 'sel' : ''}" ${pc ? `data-extra="${i}" role="button" tabindex="0"` : ''} ${held === i ? 'data-pile="held"' : ''}>${pc ? cardSVG(pc[i].name) : backSVG()}</div>`).join('')}</div>`;
   }
   const name = isMe ? 'إنت' : esc(o.name);
