@@ -1,6 +1,6 @@
 // Card motion: every change on the table is shown as cards flying from where
 // they were to where they are now, glowing on the way and for a moment after.
-import { cardSVG, backSVG } from './cards.js?v=46';
+import { cardSVG, backSVG } from './cards.js?v=47';
 
 const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let layer = null;
@@ -272,4 +272,71 @@ export function mark(r, ms = 2500) {
   Object.assign(m.style, { left: r.left - 6 + 'px', top: r.top - 6 + 'px', width: r.width + 12 + 'px', height: r.height + 12 + 'px' });
   fxLayer().appendChild(m);
   m.animate([{ opacity: 0 }, { opacity: 1, offset: 0.08 }, { opacity: 1, offset: 0.85 }, { opacity: 0 }], { duration: ms }).finished.catch(() => {}).then(() => m.remove());
+}
+
+// A character carries a card from rect a to rect b. The card hangs right under
+// it the whole way and both sway left and right together.
+export function carry(spr, a, b, { face = null, flipTo, dur = 1100, lift = 50, wiggle = 12, waves = 3, hold = 0.5 } = {}) {
+  if (!a || !b || reduce) return Promise.resolve();
+  const w = Math.max(28, Math.min(80, b.width > b.height ? b.height : b.width) || 60), h = w * 1.4;
+  const el = document.createElement('div');
+  el.className = 'fly';
+  el.style.width = w + 'px'; el.style.height = h + 'px';
+  el.innerHTML = face ? cardSVG(face) : backSVG();
+  fxLayer().appendChild(el);
+  const sh = parseFloat(spr.style.height) || 80;
+  const ca = center(a), cb = center(b), N = 30, cf = [], sf = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, e = t < 0.5 ? 2 * t * t : 1 - (-2 * t + 2) ** 2 / 2, env = Math.sin(Math.PI * t);
+    const x = ca.x + (cb.x - ca.x) * e + Math.sin(t * Math.PI * 2 * waves) * wiggle * env;
+    const y = ca.y + (cb.y - ca.y) * e - lift * env;
+    const rot = Math.cos(t * Math.PI * 2 * waves) * 9 * env;
+    cf.push({ transform: `translate(${x - w / 2}px, ${y - h / 2}px) scale(${1 + 0.15 * env}) rotate(${rot * 0.6}deg)`, offset: t });
+    sf.push({ transform: put(spr, x, y - h * (1 + 0.15 * env) * 0.5 - sh * hold * 0.5, `rotate(${rot}deg)`), offset: t });
+  }
+  const o = { duration: dur, easing: 'linear', fill: 'forwards' };
+  const p1 = el.animate(cf, o).finished.catch(() => {});
+  spr.animate(sf, o);
+  if (flipTo !== undefined) setTimeout(() => { el.innerHTML = flipTo === 'back' || !flipTo ? backSVG() : cardSVG(flipTo); }, dur);
+  return p1.then(() => wait(flipTo !== undefined ? 160 : 0)).then(() => el.remove());
+}
+// Where a character carrying a card stands over rect at (card sized for rect b).
+export function carryEnd(spr, at, b = at) {
+  const w = Math.max(28, Math.min(80, b.width > b.height ? b.height : b.width) || 60), h = w * 1.4, c = center(at);
+  return { x: c.x, y: c.y - h * 0.5 - (parseFloat(spr.style.height) || 80) * 0.25 };
+}
+// Glowing eyes over a sprite: two hot spots that brighten and fade.
+export function eyes(spr, pts, rel, times = 4) {
+  if (reduce) return Promise.resolve();
+  const r = spr.getBoundingClientRect();
+  const ps = pts.map(([fx, fy]) => {
+    const d = document.createElement('div'); d.className = 'chr-eye';
+    const s = r.width * rel;
+    Object.assign(d.style, { width: s + 'px', height: s + 'px', left: r.left + r.width * fx - s / 2 + 'px', top: r.top + r.height * fy - s / 2 + 'px' });
+    fxLayer().appendChild(d);
+    const kf = [];
+    for (let i = 0; i < times; i++) kf.push({ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.25)' });
+    kf.push({ opacity: 0, transform: 'scale(.6)' });
+    return d.animate(kf, { duration: times * 420, easing: 'ease-in-out' }).finished.catch(() => {}).then(() => d.remove());
+  });
+  return Promise.all(ps);
+}
+
+// A card shown face-up, a bit bigger, right where it lies; dissolve() turns it to dust.
+export function showAt(r, face, sc = 1.3) {
+  const w = Math.max(28, Math.min(80, r.width > r.height ? r.height : r.width) || 60), h = w * 1.4, c = center(r);
+  const el = document.createElement('div');
+  el.className = 'fly show';
+  el.style.width = w + 'px'; el.style.height = h + 'px';
+  el.innerHTML = cardSVG(face);
+  fxLayer().appendChild(el);
+  const T = (k) => `translate(${c.x - w / 2}px, ${c.y - h / 2}px) scale(${k})`;
+  el.animate([{ transform: T(1), opacity: 0.4 }, { transform: T(sc), opacity: 1 }], { duration: 280, easing: 'ease-out', fill: 'forwards' });
+  return {
+    dissolve: () => el.animate([
+      { transform: T(sc), opacity: 1, filter: 'none' },
+      { transform: T(sc * 1.05), opacity: 0.85, filter: 'sepia(1) brightness(1.25) blur(1px)', offset: 0.35 },
+      { transform: T(sc * 0.55) + ' rotate(10deg)', opacity: 0, filter: 'sepia(1) blur(7px)' },
+    ], { duration: 700, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove()),
+  };
 }

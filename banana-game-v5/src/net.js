@@ -8,12 +8,12 @@
 // rooms/{code}/presence/{pid}  true while connected
 // rooms/{code}/out/{pid}/view  JSON string of that player's view
 // rooms/{code}/out/{pid}/ev    batches of events (JSON strings)
-import { getStore, isLocalOnly } from './store.js?v=46';
-import { Host } from './host.js?v=46';
-import { pickBotNames } from './bot.js?v=46';
-import { nextBotAvatar } from './avatars.js?v=46';
+import { getStore, isLocalOnly } from './store.js?v=47';
+import { Host } from './host.js?v=47';
+import { pickBotNames } from './bot.js?v=47';
+import { nextBotAvatar } from './avatars.js?v=47';
 
-const maxSeats = (s) => (s.mode === 'team' ? 4 : s.count);
+const maxSeats = () => 4;
 
 export function myId() {
   let id = null;
@@ -55,7 +55,7 @@ export async function createRoom(ctx) {
   } catch (e) { return ctx.error('مش قادر أوصل للنت. اتأكد إنك متصل وجرّب تاني.'); }
   if (!code) return ctx.error('حاول تاني بعد شوية.');
   const s = ctx.setup();
-  const settings = { mode: s.mode, count: s.count, timed: s.timed, level: s.level, beginner: !!s.beginner, rounds: Array.isArray(s.rounds) ? s.rounds : ['normal', 'normal', 'normal', 'double', 'blind'] };
+  const settings = { mode: s.mode, count: 4, timed: s.timed, level: s.level, beginner: !!s.beginner, rounds: Array.isArray(s.rounds) ? s.rounds : ['normal', 'normal', 'normal', 'double', 'blind'] };
   const seats = [{ id: me, name: ctx.name(), av: ctx.avatar(), fr: ctx.frame(), host: true }, null, null, null];
   await st.set(`rooms/${code}`, { meta: { host: me, settings, status: 'lobby', created: Date.now() }, seats: seatsObj(seats) });
   st.set(`rooms/${code}/presence/${me}`, true);

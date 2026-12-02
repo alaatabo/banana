@@ -1279,7 +1279,7 @@ export function viewFor(state, pid) {
     pending: myPending,
     waitingOn: pend ? (pend.pids ? pend.pids.filter((q) => !(pend.answers && q in pend.answers)) : pend.pid ? [pend.pid] : []) : [],
     waitingKind: pend ? pend.kind : null,
-    holding: pend && (pend.kind === 'hold' || pend.kind === 'extra') ? { pid: pend.pid, from: pend.from || 'deck', n: pend.kind === 'extra' ? pend.cards.length : 1 } : null,
+    holding: pend && (pend.kind === 'hold' || pend.kind === 'extra') ? { pid: pend.pid, from: pend.from || 'deck', n: pend.kind === 'extra' ? pend.cards.length : 1, extra: pend.kind === 'extra' } : null,
     readyDone: pend && pend.kind === 'ready' ? Object.keys(pend.answers) : null,
   };
 }
