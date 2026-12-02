@@ -1,14 +1,14 @@
-import { learnHTML, LEARN } from './learn.js?v=47';
-import { pickBotNames } from './bot.js?v=47';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=47';
-import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=47';
-import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=47';
-import { Host } from './host.js?v=47';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=47';
-import { NUM_EFFECT } from './engine.js?v=47';
-import * as Net from './net.js?v=47';
-import { isLocalOnly } from './store.js?v=47';
-import * as FX from './fx.js?v=47';
+import { learnHTML, LEARN } from './learn.js?v=48';
+import { pickBotNames } from './bot.js?v=48';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=48';
+import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=48';
+import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=48';
+import { Host } from './host.js?v=48';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=48';
+import { NUM_EFFECT } from './engine.js?v=48';
+import * as Net from './net.js?v=48';
+import { isLocalOnly } from './store.js?v=48';
+import * as FX from './fx.js?v=48';
 
 const $app = document.getElementById('app');
 const APP_DATE = '٢ ديسمبر ٢٠٢٦';
@@ -286,11 +286,11 @@ function lightUp(ids, cls = 'land') {
   setTimeout(render, 1850);
 }
 // Show reveals that waited for their animal.
-function release(ids) {
+function release(ids, tag) {
   const now = Date.now();
   for (const id of ids) {
     const rv = id && ui.reveals[id];
-    if (rv && rv.hold) { rv.hold = false; rv.start = now; rv.until = rv.dur ? now + rv.dur : Infinity; if (rv.dur) setTimeout(render, rv.dur + 30); }
+    if (rv && rv.hold && (!tag || rv.hold === tag)) { rv.hold = false; rv.start = now; rv.until = rv.dur ? now + rv.dur : Infinity; if (rv.dur) setTimeout(render, rv.dur + 30); }
   }
   render();
 }
@@ -354,8 +354,7 @@ function animate(events, B, A, oldView) {
         FX.enqueue(async () => { await FX.fly(B.held || B.deck, A[e.slotId], { dur: 650 }); lightUp([e.slotId]); });
         break;
       case 'peeked': {
-        const nf = ui.numFx && ['n7', 'n8', 'n9', 'n10'].includes(ui.numFx.card) && ui.numFx.pid === e.pid ? ui.numFx : null;
-        if (nf) ui.numFx = null;
+        const nf = e._nf;
         FX.enqueue(async () => {
           const r0 = A[e.slotId] || B[e.slotId];
           const to = hand(e.pid);
@@ -378,7 +377,7 @@ function animate(events, B, A, oldView) {
             await FX.move(animal, rest, reach, 420, { lift: 0, ease: 'ease-out' });
             back = reach;
           }
-          release([e.slotId]);
+          release([e.slotId], e);
           const known = e.pid === ui.me && ui.reveals[e.slotId] ? ui.reveals[e.slotId].card : null;
           ghostSlot(e.slotId, 2500); render();
           if (e.pid === e.owner) {
@@ -487,8 +486,7 @@ function animate(events, B, A, oldView) {
         });
         break;
       case 'shuffled': {
-        const nf = ui.numFx && ui.numFx.card === 'n20' && ui.numFx.pid === e.pid && ui.chooseOpt !== 'shuffle';
-        if (nf) ui.numFx = null;
+        const nf = e._nf;
         FX.enqueue(async () => {
           const ids = slotsOf(ui.view, e.pid);
           let w = null, f = null;
@@ -605,7 +603,6 @@ function animate(events, B, A, oldView) {
           const r = B[e.slotId]; if (!r || e.card === 'guard') return FX.fly(B[e.slotId], A.discard, { flipTo: ui.view.discardTop, dur: 520 });
           // the bin stands on the floor pile in the middle; the card leaves its plank and drops in
           const d = A.discard || B.discard, dc = C(d), z = CH() * 1.05, at = { x: dc.x, y: dc.y - z * 0.15 }, can = FX.sprite('trash', z);
-          FX.mark(r, 2600);
           await FX.pop(can, at);
           await FX.fly(r, { left: at.x - r.width * 0.35, top: at.y - z * 0.55, width: r.width * 0.7, height: r.height * 0.7 }, { flipTo: ui.view.discardTop, dur: 560 });
           can.src = 'cards/chars/trashCard.webp'; sfx('cTrash'); setTimeout(() => sfx('cWin'), 250);
@@ -632,36 +629,37 @@ function animate(events, B, A, oldView) {
         });
         break;
       case 'reveal': {
-        const nf = ui.numFx && ['n5', 'n6', 'n15'].includes(ui.numFx.card) && e.items.length && e.items.every((it) => it.owner === ui.numFx.pid) ? ui.numFx : null;
+        const nf = e._nf;
         if (nf) {
-          ui.numFx = null;
           const ids = e.items.map((it) => it.slotId).filter((id) => A[id]);
           if (nf.card === 'n15') FX.enqueue(async () => {
             // 15: the chameleon walks over the cards from the first to the last, showing each one
-            if (!ids.length) return release(e.items.map((it) => it.slotId));
+            if (!ids.length) return release(e.items.map((it) => it.slotId), e);
             const z = CH() * 0.8, d = C(B.discard || A.discard || A[ids[0]]), ch = FX.sprite('chameleon', z);
             const on = (id) => { const c = C(A[id]); return { x: c.x, y: c.y - A[id].height * 0.1 }; };
             sfx('cChameleon'); await FX.pop(ch, d);
             ch.style.scale = on(ids[0]).x > d.x ? '-1 1' : '';
-            await FX.move(ch, d, on(ids[0]), 650, { lift: 30 });
-            release([ids[0]]); FX.sparks(C(A[ids[0]]), 8, 30);
+            await FX.move(ch, d, on(ids[0]), 900, { lift: 30 });
+            const slow = 4500; // each card stays open this long after the chameleon shows it
+            const show = (id) => { release([id], e); const rv = ui.reveals[id]; if (rv && rv.dur) { rv.until = Date.now() + Math.max(rv.dur, slow + 400 * ids.length); setTimeout(render, rv.until - Date.now() + 30); } FX.sparks(C(A[id]), 8, 30); };
+            show(ids[0]); await FX.wait(700);
             for (let i = 1; i < ids.length; i++) {
               const a = on(ids[i - 1]), b = on(ids[i]);
               if (Math.abs(b.x - a.x) > 3) ch.style.scale = b.x > a.x ? '-1 1' : '';
-              await FX.move(ch, a, b, 420, { lift: 16 });
-              release([ids[i]]); FX.sparks(C(A[ids[i]]), 8, 30);
+              await FX.move(ch, a, b, 800, { lift: 16 });
+              show(ids[i]); await FX.wait(700);
             }
-            await FX.wait(500); FX.vanish(ch, on(ids[ids.length - 1]));
+            await FX.wait(900); FX.vanish(ch, on(ids[ids.length - 1]));
           });
           else FX.enqueue(async () => {
             // 5 / 6: the peacock walks to the card and fans its tail as the card turns over
-            const id = ids[0]; if (!id) return release(e.items.map((it) => it.slotId));
+            const id = ids[0]; if (!id) return release(e.items.map((it) => it.slotId), e);
             const r = A[id], z = CH(), d = C(B.discard || A.discard || r), f = frontOf(r, z * 0.85), pk = FX.sprite('peacock1', z);
             sfx('cPeacock'); await FX.pop(pk, d);
             await FX.move(pk, d, f, 850, { lift: 40 });
             pk.src = 'cards/chars/peacock2.webp';
             pk.animate([{ scale: '0.9' }, { scale: '1.15' }, { scale: '1' }], { duration: 380, easing: 'ease-out' });
-            release([id]); FX.sparks(C(r), 12, 46);
+            release([id], e); FX.sparks(C(r), 12, 46);
             await FX.wait(1400); FX.vanish(pk, f);
           });
           break;
@@ -715,7 +713,13 @@ function handleEvent(e) {
   const now = Date.now();
   // a number card's power: its animal shows the result (see animate)
   if (e.type === 'effect') { ui.numFx = NUM_FX.has(e.card) ? { card: e.card, pid: e.pid } : null; if (e.card === 'extra') { ui.xReady = false; setTimeout(() => { if (ui.xReady === false) { ui.xReady = true; render(); } }, 9000); } }
-  if (e.type === 'discarded' || e.type === 'roundStart' || e.type === 'roundEnd') ui.numFx = null;
+  // Each event is tagged with the number card it belongs to right here, in order,
+  // because later events of the same batch may already end the turn.
+  const nfx = ui.numFx;
+  if (nfx && e.type === 'peeked' && ['n7', 'n8', 'n9', 'n10'].includes(nfx.card) && nfx.pid === e.pid) { e._nf = nfx; ui.numFx = null; ui.numHold = { slot: e.slotId, tag: e }; }
+  if (nfx && e.type === 'shuffled' && nfx.card === 'n20' && nfx.pid === e.pid) { e._nf = nfx; ui.numFx = null; }
+  if (nfx && e.type === 'reveal' && ['n5', 'n6', 'n15'].includes(nfx.card) && e.items.length && e.items.every((it) => it.owner === nfx.pid)) { e._nf = nfx; ui.numFx = null; }
+  if (e.type === 'discarded' || e.type === 'roundStart' || e.type === 'roundEnd') { ui.numFx = null; ui.numHold = null; }
   // a cursed card is gone for good: it never shows again in its old slot
   if (e.type === 'replaced') delete ui.reveals[e.slotId];
   switch (e.type) {
@@ -728,9 +732,10 @@ function handleEvent(e) {
     case 'reveal':
       for (const it of e.items) {
         if (it.deckTop) ui.peek = { card: it.card, until: now + e.dur };
-        else ui.reveals[it.slotId] = { card: it.card, until: e.dur ? now + e.dur : Infinity, start: now, dur: e.dur, hold: !!ui.numFx };
+        else ui.reveals[it.slotId] = { card: it.card, until: e.dur ? now + e.dur : Infinity, start: now, dur: e.dur, hold: e._nf ? e : ui.numHold && ui.numHold.slot === it.slotId ? ui.numHold.tag : false };
       }
       if (e.dur) setTimeout(render, e.dur + 30);
+      ui.numHold = null;
       break;
     case 'go':
       for (const k of Object.keys(ui.reveals)) if (ui.reveals[k].until === Infinity) ui.reveals[k].until = now;
