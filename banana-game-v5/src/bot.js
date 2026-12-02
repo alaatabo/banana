@@ -8,7 +8,7 @@
 //   medium — about once every 3 laps forgets one card
 //   easy   — forgets something almost every lap, and now and then mixes up
 //            two of its own cards
-import { CARD_DEFS, NUM_EFFECT, DECK_COUNTS, BEGINNER_OUT, viewFor, eventsFor } from './engine.js?v=49';
+import { CARD_DEFS, NUM_EFFECT, DECK_COUNTS, BEGINNER_OUT, viewFor, eventsFor } from './engine.js?v=51';
 
 const val = (name) => CARD_DEFS[name].value;
 const isCmd = (name) => CARD_DEFS[name].kind === 'cmd';

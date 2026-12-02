@@ -1,14 +1,14 @@
-import { learnHTML, LEARN } from './learn.js?v=49';
-import { pickBotNames } from './bot.js?v=49';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=49';
-import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=49';
-import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=49';
-import { Host } from './host.js?v=49';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=49';
-import { NUM_EFFECT } from './engine.js?v=49';
-import * as Net from './net.js?v=49';
-import { isLocalOnly } from './store.js?v=49';
-import * as FX from './fx.js?v=49';
+import { learnHTML, LEARN } from './learn.js?v=51';
+import { pickBotNames } from './bot.js?v=51';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=51';
+import { onSecretTap, unlockAll, ownedFrames, ownedTables, ownedAvatars, giftById } from './secret.js?v=51';
+import { AVATAR_IDS, avatarInner, isPlayerAvatar, frameHTML } from './avatars.js?v=51';
+import { Host } from './host.js?v=51';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=51';
+import { NUM_EFFECT } from './engine.js?v=51';
+import * as Net from './net.js?v=51';
+import { isLocalOnly } from './store.js?v=51';
+import * as FX from './fx.js?v=51';
 
 const $app = document.getElementById('app');
 const APP_DATE = '٢ ديسمبر ٢٠٢٦';
@@ -186,6 +186,8 @@ async function pumpUpdates() {
   try {
     while (updQ.length) {
       const [view, events] = updQ.shift();
+      // nothing of a new turn shows (or can be tapped) until this step finishes playing
+      if (ui.screen === 'game') ui.gated = true;
       // Extra cards stay hidden until the octopus brings them
       if (events.some((e) => e.type === 'effect' && e.card === 'extra')) ui.xReady = false;
       if (ui.screen !== 'game') { applyUpdate(view, events); continue; }
@@ -371,7 +373,7 @@ function animate(events, B, A, oldView) {
           } else if (nf && r0) {
             // 9 / 10: the giraffe stands by the card and stretches its neck right over it
             const H = CH() * 1.35, c = C(r0); rest = frontOf(r0, H * 0.62); animal = FX.sprite('giraffe1', H);
-            const flip = c.x < rest.x - 4 ? -1 : 1; if (flip < 0) animal.style.scale = '-1 1';
+            const flip = c.x < rest.x - 4 ? -1 : 1; if (flip < 0) animal.dataset.flip = '1';
             sfx('cGiraffe'); await FX.pop(animal, d);
             await FX.move(animal, d, rest, 850, { lift: 30 });
             animal.src = 'cards/chars/giraffe2.webp';
@@ -492,19 +494,21 @@ function animate(events, B, A, oldView) {
         FX.enqueue(async () => {
           const ids = slotsOf(ui.view, e.pid);
           let w = null, f = null;
-          if (nf) { // 20: the cat runs to the player and shakes his cards up
-            const h = hand(e.pid);
-            if (h) {
-              const z = CH(), d = C(B.discard || A.discard || h); f = frontOf(h, z * 0.9); w = FX.sprite('cat', z);
-              sfx('cCat'); await FX.pop(w, d); await FX.move(w, d, f, 750, { lift: 40 });
-              const kf = []; for (let i = 0; i < 14; i++) kf.push({ translate: `${i % 2 ? 9 : -9}px ${(i % 4 < 2 ? -1 : 1) * 4}px`, rotate: `${i % 2 ? 7 : -7}deg` });
-              kf.push({ translate: '0 0', rotate: '0deg' });
-              w.animate(kf, { duration: 900 });
-            }
+          // 20 (the cat) and Choose · Shuffle (the wizard monkey): it runs from the floor
+          // to the player and shakes hard and fast while his cards get mixed up
+          const who = nf ? 'cat' : ui.chooseOpt === 'shuffle' ? 'wizard' : null;
+          if (ui.chooseOpt === 'shuffle') ui.chooseOpt = null;
+          const h = who && hand(e.pid);
+          if (h) {
+            const z = CH() * (who === 'cat' ? 1 : 0.9), d = C(B.discard || A.discard || h); f = frontOf(h, z * 0.9); w = FX.sprite(who, z);
+            sfx(who === 'cat' ? 'cCat' : 'cMagic'); await FX.pop(w, d); await FX.move(w, d, f, 750, { lift: 40 });
+            const kf = []; for (let i = 0; i < 14; i++) kf.push({ transform: FX.place(w, f.x + (i % 2 ? 9 : -9), f.y + (i % 4 < 2 ? -1 : 1) * 4, `rotate(${i % 2 ? 7 : -7}deg)`) });
+            kf.push({ transform: FX.place(w, f.x, f.y) });
+            w.animate(kf, { duration: 900 });
+            if (who === 'wizard') FX.sparks(C(h), 12, 50);
           }
-          else if (ui.chooseOpt === 'shuffle') { ui.chooseOpt = null; const h = hand(e.pid); if (h) { const z = CH() * 0.85; f = frontOf(h, z); w = FX.sprite('wizard', z); sfx('cMagic'); await FX.pop(w, f); FX.sparks(C(h), 12, 50); } }
           for (const id of ids) { const el = $app.querySelector(`[data-slot="${id}"]`); if (el) { el.classList.add('shuffling'); setTimeout(() => el.classList.remove('shuffling'), 720); } }
-          await FX.wait(nf ? 900 : 720);
+          await FX.wait(w ? 900 : 720);
           if (w) FX.vanish(w, f);
           lightUp(ids, 'none');
         });
@@ -551,7 +555,7 @@ function animate(events, B, A, oldView) {
           const z = CH(), f = frontOf(h, z), g = FX.sprite('gold1', z);
           sfx('cGolden'); await FX.pop(g, f);
           const tk = FX.flicker(g, 'gold1', 'gold2');
-          setTimeout(() => { clearInterval(tk); FX.vanish(g, f); }, 4800);
+          await FX.wait(4800); clearInterval(tk); FX.vanish(g, f);
         });
         if (e.card === 'extra') FX.enqueue(async () => {
           // the octopus pops out of the deck, takes two cards and lays them in front
@@ -608,7 +612,7 @@ function animate(events, B, A, oldView) {
           await FX.pop(can, at);
           await FX.fly(r, { left: at.x - r.width * 0.35, top: at.y - z * 0.55, width: r.width * 0.7, height: r.height * 0.7 }, { flipTo: ui.view.discardTop, dur: 560 });
           can.src = 'cards/chars/trashCard.webp'; sfx('cTrash'); setTimeout(() => sfx('cWin'), 250);
-          can.animate([{ rotate: '0deg' }, { rotate: '-12deg' }, { rotate: '10deg' }, { rotate: '-5deg' }, { rotate: '0deg' }], { duration: 320 });
+          can.animate([0, -12, 10, -5, 0].map((r) => ({ transform: FX.place(can, at.x, at.y, `rotate(${r}deg)`) })), { duration: 320 });
           FX.puffs({ x: at.x, y: at.y - z * 0.35 }, 4); await FX.wait(800); FX.vanish(can, at);
         });
         break;
@@ -637,18 +641,18 @@ function animate(events, B, A, oldView) {
           if (nf.card === 'n15') FX.enqueue(async () => {
             // 15: the chameleon walks over the cards from the first to the last, showing each one
             if (!ids.length) return release(e.items.map((it) => it.slotId), e);
-            const z = CH() * 0.8, d = C(B.discard || A.discard || A[ids[0]]), ch = FX.sprite('chameleon', z);
+            const z = CH() * 0.95, d = C(B.discard || A.discard || A[ids[0]]), ch = FX.sprite('chameleon', z);
             const on = (id) => { const c = C(A[id]); return { x: c.x, y: c.y - A[id].height * 0.1 }; };
             sfx('cChameleon'); await FX.pop(ch, d);
-            ch.style.scale = on(ids[0]).x > d.x ? '-1 1' : '';
-            await FX.move(ch, d, on(ids[0]), 900, { lift: 30 });
+            ch.dataset.flip = on(ids[0]).x > d.x ? '1' : '';
+            await FX.walk(ch, d, on(ids[0]), 1500);
             const slow = 4500; // each card stays open this long after the chameleon shows it
             const show = (id) => { release([id], e); const rv = ui.reveals[id]; if (rv && rv.dur) { rv.until = Date.now() + Math.max(rv.dur, slow + 400 * ids.length); setTimeout(render, rv.until - Date.now() + 30); } FX.sparks(C(A[id]), 8, 30); };
             show(ids[0]); await FX.wait(700);
             for (let i = 1; i < ids.length; i++) {
               const a = on(ids[i - 1]), b = on(ids[i]);
-              if (Math.abs(b.x - a.x) > 3) ch.style.scale = b.x > a.x ? '-1 1' : '';
-              await FX.move(ch, a, b, 800, { lift: 16 });
+              if (Math.abs(b.x - a.x) > 3) ch.dataset.flip = b.x > a.x ? '1' : '';
+              await FX.walk(ch, a, b, 900);
               show(ids[i]); await FX.wait(700);
             }
             await FX.wait(900); FX.vanish(ch, on(ids[ids.length - 1]));
@@ -660,7 +664,7 @@ function animate(events, B, A, oldView) {
             sfx('cPeacock'); await FX.pop(pk, d);
             await FX.move(pk, d, f, 850, { lift: 40 });
             pk.src = 'cards/chars/peacock2.webp';
-            pk.animate([{ scale: '0.9' }, { scale: '1.15' }, { scale: '1' }], { duration: 380, easing: 'ease-out' });
+            pk.animate([0.9, 1.15, 1].map((k) => ({ transform: FX.place(pk, f.x, f.y, `scale(${k})`) })), { duration: 380, easing: 'ease-out' });
             release([id], e); FX.sparks(C(r), 12, 46);
             await FX.wait(1400); FX.vanish(pk, f);
           });
@@ -1585,6 +1589,7 @@ $app.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-ro],[data-rc],[data-rk],[data-fr],[data-pin],[data-ph],[data-tb],[data-av],[data-lp],[data-gr],[data-go],[data-seg],[data-act-ui],[data-a],[data-ui],[data-slot],[data-pile],[data-target],[data-player],[data-option],[data-clear],[data-delegate],[data-extra],[data-sheet],[data-close],[data-lobby]');
   if (!t) return;
   const d = t.dataset;
+  if (ui.gated && ui.screen === 'game' && ((d.a && d.a !== 'next') || d.pile || d.slot || d.extra != null || d.option || d.target || d.player || d.clear || d.delegate || d.gr || ['snap-mode', 'guard-mode', 'extra-throw', 'observe-ok', 'multi-ok', 'selfg', 'gr1'].includes(d.ui))) return;
   if (t.tagName === 'BUTTON' && !d.slot) sfx('tap');
   const nm = document.getElementById('nm');
   if (nm) { ui.name = nm.value.trim().slice(0, 14); LS.set('name', ui.name); }

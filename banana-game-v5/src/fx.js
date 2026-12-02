@@ -1,6 +1,6 @@
 // Card motion: every change on the table is shown as cards flying from where
 // they were to where they are now, glowing on the way and for a moment after.
-import { cardSVG, backSVG } from './cards.js?v=49';
+import { cardSVG, backSVG } from './cards.js?v=51';
 
 const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
 let layer = null;
@@ -193,7 +193,8 @@ export function sprite(name, size = 74) {
   fxLayer().appendChild(el);
   return el;
 }
-const put = (el, x, y, extra = '') => `translate(${x}px, ${y}px) translate(-50%, -50%) ${extra}`;
+// A mirrored sprite (data-flip="1") is flipped inside its own transform, so it stays where it is.
+const put = (el, x, y, extra = '') => `translate(${x}px, ${y}px) translate(-50%, -50%) ${el && el.dataset && el.dataset.flip === '1' ? 'scaleX(-1) ' : ''}${extra}`;
 // A character walks/flies from point a to point b (centres).
 export function move(el, a, b, dur = 500, { lift = 30, ease = 'ease-in-out', from = '', to = '' } = {}) {
   if (reduce) return Promise.resolve();
@@ -339,4 +340,15 @@ export function showAt(r, face, sc = 1.3) {
       { transform: T(sc * 0.55) + ' rotate(10deg)', opacity: 0, filter: 'sepia(1) blur(7px)' },
     ], { duration: 700, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove()),
   };
+}
+export const place = put;
+// A character walks on its feet from a to b: small steady steps, bobbing as it goes.
+export function walk(el, a, b, dur = 1000, { step = 7, steps } = {}) {
+  if (reduce) return Promise.resolve();
+  const dist = Math.hypot(b.x - a.x, b.y - a.y), n = steps || Math.max(3, Math.round(dist / 28)), N = n * 4, kf = [];
+  for (let i = 0; i <= N; i++) {
+    const t = i / N, bob = -Math.abs(Math.sin(t * Math.PI * n)) * step;
+    kf.push({ transform: put(el, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + bob, `rotate(${Math.sin(t * Math.PI * n * 2) * 4}deg)`) });
+  }
+  return el.animate(kf, { duration: dur, easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
 }
