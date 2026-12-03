@@ -1157,3 +1157,57 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .pf-stage { background: none; border: 0; border-radius: 0; overflow: visible; }
 .pf-stage .dancer img { filter: drop-shadow(0 10px 6px rgba(42,22,8,.55)); }
 .g-btn { font-size: 1rem; white-space: nowrap; }
+/* v46: 9-slice the art so nothing gets stretched, and keep the coin visible */
+.shop-it, .shop-it.on, .pick-char, .dbox, .dbox.big, .dbox.now, .ms-row, .fr-row, .pf-stats div, .pf-top, .earn, .pf-tabs button, .pf-tabs button.on, .coin-pill, .shop-it .pr, .xpbar, .mini-pl {
+  background: none !important; border: 0 solid transparent; border-radius: 0; box-shadow: none;
+}
+.shop-it { border-image: url('cards/ui/woodsq.webp') 44 44 fill / 18px 18px stretch; padding: 14px 10px 12px; }
+.shop-it.on { border-image: url('cards/ui/stone-y.webp') 40 40 fill / 18px 18px stretch; }
+.shop-it.on b { color: #6a2206; text-shadow: 0 1px 0 rgba(255,255,255,.5); }
+.pick-char { border-image: url('cards/ui/stone-y.webp') 40 40 fill / 20px 20px stretch; padding: 16px 8px 12px; }
+.dbox { border-image: url('cards/ui/woodsq.webp') 44 44 fill / 12px 12px stretch; }
+.dbox.big { border-image: url('cards/ui/woodsq.webp') 44 44 fill / 12px 12px stretch; }
+.dbox.now { border-image: url('cards/ui/stone-y.webp') 40 40 fill / 12px 12px stretch; }
+.ms-row, .fr-row { border-image: url('cards/ui/plank.webp') 22 44 fill / 11px 20px stretch; padding: 10px 18px; }
+.pf-stats div { border-image: url('cards/ui/stonesq.webp') 40 40 fill / 10px 10px stretch; }
+.pf-top, .earn { border-image: url('cards/ui/board.webp') 70 70 fill / 26px 26px stretch; }
+.pf-tabs button { border-image: url('cards/ui/plank.webp') 22 44 fill / 11px 20px stretch; }
+.pf-tabs button.on { border-image: url('cards/ui/wyellow.webp') 30 60 fill / 15px 28px stretch; }
+.mini-pl { border-image: url('cards/ui/stoneleaf.webp') 34 96 fill / 14px 40px stretch; color: #ffe38a; padding: 14px 40px 10px; filter: drop-shadow(0 4px 0 rgba(42,22,8,.55)); }
+/* the banana coin sits on dark wood so it shows */
+.coin-pill { border-image: url('cards/ui/plank.webp') 22 44 fill / 11px 20px stretch; color: #ffe38a; text-shadow: 0 2px 0 #3a1404; padding: 8px 18px; }
+.shop-it .pr { border-image: url('cards/ui/wpurple.webp') 34 52 fill / 10px 16px stretch; color: #ffd84d; text-shadow: 0 2px 0 #2a0612; padding: 5px 14px; }
+.shop-it.own .pr { color: #a6f0a0; }
+.coin { filter: drop-shadow(0 0 1.5px #3a1404) drop-shadow(0 0 1px #3a1404) drop-shadow(0 2px 0 rgba(42,22,8,.6)); }
+.xpbar { border-image: url('cards/ui/wpurple.webp') 34 52 fill / 6px 10px stretch; padding: 3px 6px; }
+.g-home { display: flex; align-items: center; justify-content: center; gap: 8px; }
+.g-btn svg { flex: none; }
+/* v46b: only the big, sharp art on big boxes (no small pictures blown up) */
+.shop-it, .shop-it.on, .pick-char, .dbox, .dbox.big, .dbox.now {
+  border-image: url('cards/ui/board.webp') 46 54 46 54 fill / 16px 18px 16px 18px stretch;
+}
+.shop-it { padding: 14px 12px 12px; filter: drop-shadow(0 5px 4px rgba(0,0,0,.35)); }
+.shop-it.on { filter: drop-shadow(0 0 4px #ffd84d) drop-shadow(0 0 10px rgba(255,216,77,.9)) drop-shadow(0 5px 4px rgba(0,0,0,.35)); }
+.shop-it.on b { color: #ffe38a; text-shadow: 0 2px 0 var(--ink); }
+.pick-char { padding: 18px 10px 14px; filter: drop-shadow(0 6px 5px rgba(0,0,0,.4)); }
+.pick-char b { color: #ffe38a; text-shadow: 0 2px 0 var(--ink); }
+.dbox { padding: 10px 4px 8px; }
+.dbox.now { filter: drop-shadow(0 0 4px #ffd84d) drop-shadow(0 0 12px rgba(255,216,77,.95)); color: #ffe38a; text-shadow: 0 2px 0 var(--ink); }
+.pf-stats div { border-image: url('cards/ui/stone.webp') 30 40 fill / 10px 12px stretch; }
+.pf-top, .earn { border-image: url('cards/ui/board.webp') 46 54 46 54 fill / 30px 34px 30px 34px stretch; }
+.dancer.idle img { transform-origin: 50% 100%; animation: idle 2.4s ease-in-out infinite; }
+@keyframes idle { 50% { transform: scaleY(1.015) translateY(-2px); } }
+/* v48: bigger dancer in the profile, smaller info beside it */
+.pf-top { gap: 6px; padding: 16px 12px 14px; }
+.pf-stage { flex: 0 0 50%; min-height: 330px; margin: -36px 0 -6px; align-items: flex-end; }
+.pf-stage .dancer.big { height: 360px; }
+.pf-info { gap: 6px; }
+.pf-info .field .ribbon { font-size: .85rem; }
+.pf-info .wdp { font-size: 1.1rem !important; padding: 8px 10px; }
+.pf-lvl .lv { font-size: 1.1rem; }
+.pf-stats { gap: 4px; }
+.pf-stats div { padding: 5px 2px; }
+.pf-stats b { font-size: 1.05rem; }
+.pf-stats span { font-size: .62rem; }
+.pf-info .g-btn { min-height: 42px; font-size: .9rem; padding: 8px 6px; }
+.pf-note { font-size: .66rem; }

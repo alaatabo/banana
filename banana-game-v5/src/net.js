@@ -8,10 +8,10 @@
 // rooms/{code}/presence/{pid}  true while connected
 // rooms/{code}/out/{pid}/view  JSON string of that player's view
 // rooms/{code}/out/{pid}/ev    batches of events (JSON strings)
-import { getStore, isLocalOnly } from './store.js?v=52';
-import { Host } from './host.js?v=52';
-import { pickBotNames } from './bot.js?v=52';
-import { nextBotAvatar } from './avatars.js?v=52';
+import { getStore, isLocalOnly } from './store.js?v=57';
+import { Host } from './host.js?v=57';
+import { pickBotNames } from './bot.js?v=57';
+import { nextBotAvatar } from './avatars.js?v=57';
 
 const maxSeats = () => 4;
 

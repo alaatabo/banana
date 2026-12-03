@@ -1,15 +1,15 @@
-import { learnHTML, LEARN } from './learn.js?v=52';
-import { pickBotNames } from './bot.js?v=52';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=52';
-import { onSecretTap, unlockAll } from './secret.js?v=52';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS } from './avatars.js?v=52';
-import * as PF from './profile.js?v=52';
-import { Host } from './host.js?v=52';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=52';
-import { NUM_EFFECT } from './engine.js?v=52';
-import * as Net from './net.js?v=52';
-import { isLocalOnly } from './store.js?v=52';
-import * as FX from './fx.js?v=52';
+import { learnHTML, LEARN } from './learn.js?v=57';
+import { pickBotNames } from './bot.js?v=57';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=57';
+import { onSecretTap, unlockAll } from './secret.js?v=57';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS } from './avatars.js?v=57';
+import * as PF from './profile.js?v=57';
+import { Host } from './host.js?v=57';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=57';
+import { NUM_EFFECT } from './engine.js?v=57';
+import * as Net from './net.js?v=57';
+import { isLocalOnly } from './store.js?v=57';
+import * as FX from './fx.js?v=57';
 
 const $app = document.getElementById('app');
 const APP_DATE = '٣ ديسمبر ٢٠٢٦';
@@ -640,23 +640,15 @@ function animate(events, B, A, oldView) {
         if (nf) {
           const ids = e.items.map((it) => it.slotId).filter((id) => A[id]);
           if (nf.card === 'n15') FX.enqueue(async () => {
-            // 15: the chameleon walks over the cards from the first to the last, showing each one
+            // 15: the chameleon runs onto the hand and every card turns over at once
             if (!ids.length) return release(e.items.map((it) => it.slotId), e);
             const z = CH() * 0.95, d = C(B.discard || A.discard || A[ids[0]]), ch = FX.sprite('chameleon', z);
-            const on = (id) => { const c = C(A[id]); return { x: c.x, y: c.y - A[id].height * 0.1 }; };
+            const mid = A[ids[Math.floor((ids.length - 1) / 2)]], to = { x: C(mid).x, y: C(mid).y - mid.height * 0.1 };
             sfx('cChameleon'); await FX.pop(ch, d);
-            ch.dataset.flip = on(ids[0]).x > d.x ? '1' : '';
-            await FX.walk(ch, d, on(ids[0]), 1500);
-            const slow = 4500; // each card stays open this long after the chameleon shows it
-            const show = (id) => { release([id], e); const rv = ui.reveals[id]; if (rv && rv.dur) { rv.until = Date.now() + Math.max(rv.dur, slow + 400 * ids.length); setTimeout(render, rv.until - Date.now() + 30); } FX.sparks(C(A[id]), 8, 30); };
-            show(ids[0]); await FX.wait(700);
-            for (let i = 1; i < ids.length; i++) {
-              const a = on(ids[i - 1]), b = on(ids[i]);
-              if (Math.abs(b.x - a.x) > 3) ch.dataset.flip = b.x > a.x ? '1' : '';
-              await FX.walk(ch, a, b, 900);
-              show(ids[i]); await FX.wait(700);
-            }
-            await FX.wait(900); FX.vanish(ch, on(ids[ids.length - 1]));
+            ch.dataset.flip = to.x > d.x ? '1' : '';
+            await FX.walk(ch, d, to, 700);
+            release(ids, e); for (const id of ids) FX.sparks(C(A[id]), 8, 30);
+            await FX.wait(700); FX.vanish(ch, to);
           });
           else FX.enqueue(async () => {
             // 5 / 6: the peacock walks to the card and fans its tail as the card turns over
@@ -1001,7 +993,7 @@ function renderProfile() {
   $app.innerHTML = screen(`
     <div class="pf-bar">${backBtn('home')}${coinPill()}</div>
     <div class="pf-top">
-      <div class="pf-stage">${dancerHTML(myAvatar(), 'big')}</div>
+      <div class="pf-stage">${dancerHTML(myAvatar(), 'big', false, true)}</div>
       <div class="pf-info">
         <div class="field"><span class="ribbon wdy">اسمك</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك"></div>
         <div class="pf-lvl"><span class="lv">مستوى ${fmtN(L.lvl)}</span><div class="xpbar"><i style="width:${(L.into / L.need) * 100}%"></i></div><small>${fmtN(L.into)} / ${fmtN(L.need)} نقطة خبرة</small></div>
@@ -1107,6 +1099,7 @@ function renderHome() {
     <div class="spacer"></div>
     <div class="me-row"><button class="avatar pick-av ${myFrame() ? 'framed' : ''}" data-go="profile" aria-label="البروفايل بتاعك">${avatarInner(myAvatar())}${frameHTML(myFrame())}</button>
     <div class="field" style="flex:1"><span class="ribbon wdy">اسمك في اللعبة</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك"></div></div>${homeSheet()}
+    ${PF.auth.user ? '' : `<button class="plank gold g-btn g-home" data-ui="signin" ${PF.auth.busy ? 'disabled' : ''}>${GICON}<span>سجّل دخول بجوجل</span></button>${PF.auth.error ? `<p class="err">${esc(PF.auth.error)}</p>` : ''}`}
     <div class="home-row"><button class="plank mini-pl" data-sheet="missions">المهام${PF.missionsReady() ? `<i class="badge">${PF.missionsReady()}</i>` : ''}</button><button class="plank mini-pl" data-go="friends">الأصحاب${PF.friends.invites.length ? `<i class="badge">${PF.friends.invites.length}</i>` : ''}</button></div>
     <button class="plank wood" data-go="online">العب مع صحابك</button>
     <button class="plank cheese" data-go="bots">العب ضد الروبوتات</button>

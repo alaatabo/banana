@@ -1,6 +1,6 @@
 // "اتعلم تلعب" — a short picture-book tutorial for first-time players.
 // Written for kids: one idea per page, big cards, very short sentences.
-import { cardSVG, backSVG } from './cards.js?v=52';
+import { cardSVG, backSVG } from './cards.js?v=57';
 
 const c = (n, cls = '') => `<div class="lc ${cls}">${n === 'back' ? backSVG() : cardSVG(n)}</div>`;
 const row = (...xs) => `<div class="lrow">${xs.join('')}</div>`;

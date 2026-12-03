@@ -3,8 +3,8 @@
 export const CHARS = {
   girl: { name: 'البنت', price: 0, dance: 'chars/girl-dance.webp', dances: ['chars/girl-dance.webp', 'chars/girl-dance2.webp'] },
   boy: { name: 'الولد', price: 0, dance: 'chars/boy-dance.webp' },
-  player: { name: 'لاعب الكورة', price: 500, dance: null },
-  monkey: { name: 'القرد الروش', price: 1500, dance: null },
+  player: { name: 'لاعب الكورة', price: 500, dance: 'chars/player-dance.webp', still: true },
+  monkey: { name: 'القرد الروش', price: 1500, dance: 'chars/monkey-dance.webp' },
 };
 export const AVATAR_IDS = Object.keys(CHARS);
 export const BOT_AVATARS = ['bot0', 'bot1', 'bot2', 'bot3'];
@@ -52,9 +52,11 @@ export function avatarInner(id) {
 export const isPlayerAvatar = (id) => AVATAR_IDS.includes(id);
 
 // The whole character, dancing (a still picture that sways if it has no dance yet).
-export function dancerHTML(id, cls = '', any = false) {
+export function dancerHTML(id, cls = '', any = false, profile = false) {
   if (BOT_AVATARS.includes(id)) return `<div class="dancer robo ${cls}"><div class="avatar">${avatarInner(id)}</div></div>`;
   const c = CHARS[id] ? id : 'boy';
+  // in the profile a wide dance (arms spread) would look small: show him standing
+  if (profile && CHARS[c].still) return `<div class="dancer idle ${cls}"><img src="chars/${c}.webp" alt="" draggable="false"></div>`;
   const ds = CHARS[c].dances || (CHARS[c].dance ? [CHARS[c].dance] : []);
   const src = any ? ds[Math.floor(Math.random() * ds.length)] : ds[0];
   return src
