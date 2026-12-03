@@ -1,7 +1,7 @@
 // A tiny realtime-store interface with two backends:
 //  - Firebase Realtime Database (real online play, free plan)
 //  - LocalStore: tabs of one browser talking over BroadcastChannel (testing)
-import { FIREBASE } from './config.js?v=51';
+import { FIREBASE } from './config.js?v=52';
 
 const split = (path) => path.split('/').filter(Boolean);
 function getAt(obj, path) { let o = obj; for (const k of split(path)) { if (o == null) return null; o = o[k]; } return o ?? null; }
@@ -68,7 +68,8 @@ class FireStore {
       const app = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js');
       const db = await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
       this.f = db;
-      this.db = db.getDatabase(app.initializeApp(cfg));
+      this.app = app.initializeApp(cfg);
+      this.db = db.getDatabase(this.app);
     })();
   }
   r(path) { return this.f.ref(this.db, path); }

@@ -2,27 +2,13 @@
 // order of taps unlocks a gift. Nothing tells the player the order is wrong.
 //
 // Code: monkey (right), logo, parrot (left), monkey, parrot, logo.
-// One random gift per visit; it lasts until the page is reloaded.
+// One random shop item per visit, free for 24 hours.
 // Owner: tap the logo 7 times in a row, then type the owner number.
 const CODE = ['R', 'logo', 'L', 'R', 'L', 'logo'];
 const OWNER_TAPS = 7;
 const OWNER_PIN = '159753';
 
-import { FRAME_SCALE } from './avatars.js?v=51';
-
-export const GIFTS = [
-  ...FRAME_SCALE.map((_, i) => ({ id: 'f' + (i + 1), kind: 'frame', src: `gifts/frame${i + 1}.webp` })),
-  ...[1, 2, 3, 4, 5, 6].map((n) => ({ id: 'gt' + n, kind: 'table', src: `gifts/table${n}.webp` })),
-  ...[1, 2, 3, 4, 5].map((n) => ({ id: 'g' + n, kind: 'avatar', src: `gifts/av${n}.webp` })),
-];
-export const giftById = (id) => GIFTS.find((g) => g.id === id);
-
-// Kept in memory only: a reload takes the gift away.
-export const owned = [];
-const ownedKinds = (kind) => owned.map(giftById).filter((g) => g && g.kind === kind);
-export const ownedFrames = () => ownedKinds('frame');
-export const ownedTables = () => ownedKinds('table');
-export const ownedAvatars = () => ownedKinds('avatar');
+import { giveTrial, ownerUnlock } from './profile.js?v=52';
 
 let seq = [];
 let lastTap = 0;
@@ -36,16 +22,17 @@ function poke(root, who) {
   });
 }
 
+let gotOne = false;
 function unlockOne() {
-  if (owned.length) return null; // one gift per visit
-  const g = GIFTS[Math.floor(Math.random() * GIFTS.length)];
-  owned.push(g.id);
+  if (gotOne) return null; // one gift per visit
+  const g = giveTrial();
+  if (g) gotOne = true;
   return g;
 }
 
 export function unlockAll(pin) {
   if (String(pin).trim() !== OWNER_PIN) return false;
-  for (const g of GIFTS) if (!owned.includes(g.id)) owned.push(g.id);
+  ownerUnlock();
   return true;
 }
 

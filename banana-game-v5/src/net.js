@@ -8,10 +8,10 @@
 // rooms/{code}/presence/{pid}  true while connected
 // rooms/{code}/out/{pid}/view  JSON string of that player's view
 // rooms/{code}/out/{pid}/ev    batches of events (JSON strings)
-import { getStore, isLocalOnly } from './store.js?v=51';
-import { Host } from './host.js?v=51';
-import { pickBotNames } from './bot.js?v=51';
-import { nextBotAvatar } from './avatars.js?v=51';
+import { getStore, isLocalOnly } from './store.js?v=52';
+import { Host } from './host.js?v=52';
+import { pickBotNames } from './bot.js?v=52';
+import { nextBotAvatar } from './avatars.js?v=52';
 
 const maxSeats = () => 4;
 
@@ -56,7 +56,7 @@ export async function createRoom(ctx) {
   if (!code) return ctx.error('حاول تاني بعد شوية.');
   const s = ctx.setup();
   const settings = { mode: s.mode, count: 4, timed: s.timed, level: s.level, beginner: !!s.beginner, rounds: Array.isArray(s.rounds) ? s.rounds : ['normal', 'normal', 'normal', 'double', 'blind'] };
-  const seats = [{ id: me, name: ctx.name(), av: ctx.avatar(), fr: ctx.frame(), host: true }, null, null, null];
+  const seats = [{ id: me, name: ctx.name(), av: ctx.avatar(), fr: ctx.frame(), uid: ctx.uid ? ctx.uid() : null, host: true }, null, null, null];
   await st.set(`rooms/${code}`, { meta: { host: me, settings, status: 'lobby', created: Date.now() }, seats: seatsObj(seats) });
   st.set(`rooms/${code}/presence/${me}`, true);
   st.onDisconnectRemove(`rooms/${code}/presence/${me}`);
@@ -95,7 +95,7 @@ export async function createRoom(ctx) {
       const max = maxSeats(L.settings);
       const free = L.seats.findIndex((x, i) => i < max && !x);
       if (free < 0) { st.set(`rooms/${code}/replies/${msg.from}`, 'full'); return; }
-      L.seats[free] = { id: msg.from, name: String(msg.name || 'لاعب').slice(0, 14), av: typeof msg.av === 'string' ? msg.av.slice(0, 8) : null, fr: typeof msg.fr === 'string' ? msg.fr.slice(0, 4) : null };
+      L.seats[free] = { id: msg.from, name: String(msg.name || 'لاعب').slice(0, 14), av: typeof msg.av === 'string' ? msg.av.slice(0, 8) : null, fr: typeof msg.fr === 'string' ? msg.fr.slice(0, 4) : null, uid: typeof msg.uid === 'string' ? msg.uid.slice(0, 64) : null };
       save(); ctx.lobbyChanged(); ctx.toast(`${L.seats[free].name} دخل الأوضة`);
     } else if (msg.type === 'leave') {
       const i = L.seats.findIndex((x) => x && x.id === msg.from);
@@ -187,7 +187,7 @@ export async function joinRoom(ctx, code) {
 
   st.set(`rooms/${code}/presence/${me}`, true);
   st.onDisconnectRemove(`rooms/${code}/presence/${me}`);
-  if (!seated) st.push(`rooms/${code}/inbox`, { type: 'join', from: me, name: ctx.name(), av: ctx.avatar(), fr: ctx.frame() });
+  if (!seated) st.push(`rooms/${code}/inbox`, { type: 'join', from: me, name: ctx.name(), av: ctx.avatar(), fr: ctx.frame(), uid: ctx.uid ? ctx.uid() : null });
 
   const L = { code, isHost: false, settings: meta.settings, seats: seatsNow, unsubs: [], started: false };
   const cleanup = () => L.unsubs.forEach((u) => u());

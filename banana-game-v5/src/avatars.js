@@ -1,8 +1,12 @@
-// Player pictures (round icons).
-// Real players pick one of the pictures in avatars/p*.webp.
-// Robots always get a 3D-style robot face; each robot at the table gets
-// its own colour: 1st yellow, 2nd blue, 3rd purple, 4th red.
-export const AVATAR_IDS = ['p1', 'p2', 'p3', 'p4', 'p5', 'p6', 'p7', 'p8', 'p10', 'p11', 'p12', 'p13', 'p14', 'p15'];
+// Player characters. Everyone starts with the girl or the boy for free; other
+// characters are bought in the shop with bananas. Robots get a robot face.
+export const CHARS = {
+  girl: { name: 'البنت', price: 0, dance: 'chars/girl-dance.webp', dances: ['chars/girl-dance.webp', 'chars/girl-dance2.webp'] },
+  boy: { name: 'الولد', price: 0, dance: 'chars/boy-dance.webp' },
+  player: { name: 'لاعب الكورة', price: 500, dance: null },
+  monkey: { name: 'القرد الروش', price: 1500, dance: null },
+};
+export const AVATAR_IDS = Object.keys(CHARS);
 export const BOT_AVATARS = ['bot0', 'bot1', 'bot2', 'bot3'];
 
 const BOT_COLORS = [
@@ -40,24 +44,37 @@ export function avatarInner(id) {
   if (typeof id !== 'string') return null;
   const b = BOT_AVATARS.indexOf(id);
   if (b >= 0) return robot(b);
-  if (AVATAR_IDS.includes(id)) return `<img class="avf" src="avatars/${id}.webp" alt="" draggable="false">`;
-  if (/^g[1-5]$/.test(id)) return `<img class="avf" src="gifts/av${id.slice(1)}.webp" alt="" draggable="false">`;
-  return null;
+  // an older version may still send its own picture ids: show the boy
+  const c = CHARS[id] ? id : 'boy';
+  return `<img class="avf" src="chars/${c}-head.webp" alt="" draggable="false">`;
 }
 
 export const isPlayerAvatar = (id) => AVATAR_IDS.includes(id);
+
+// The whole character, dancing (a still picture that sways if it has no dance yet).
+export function dancerHTML(id, cls = '', any = false) {
+  if (BOT_AVATARS.includes(id)) return `<div class="dancer robo ${cls}"><div class="avatar">${avatarInner(id)}</div></div>`;
+  const c = CHARS[id] ? id : 'boy';
+  const ds = CHARS[c].dances || (CHARS[c].dance ? [CHARS[c].dance] : []);
+  const src = any ? ds[Math.floor(Math.random() * ds.length)] : ds[0];
+  return src
+    ? `<div class="dancer ${cls}"><img src="${src}" alt="" draggable="false"></div>`
+    : `<div class="dancer sway ${cls}"><img src="chars/${c}.webp" alt="" draggable="false"></div>`;
+}
 
 // Next free robot colour at a table.
 export function nextBotAvatar(used = []) {
   return BOT_AVATARS.find((x) => !used.includes(x)) || BOT_AVATARS[0];
 }
 
-// Gift frames: a ring drawn around a player's picture. Each frame picture is
-// centred on its hole; FRAME_SCALE is its size compared with the picture.
-export const FRAME_SCALE = [1.543, 1.52, 1.822, 1.981, 1.587, 1.933, 1.379, 1.614, 1.628, 1.557];
+// Frames: a ring drawn around a player's picture. Each frame picture is
+// centred on its hole; k is its size compared with the picture.
+export const FRAMES = {
+  fb: { name: 'إطار الموزة', price: 0, src: 'gifts/frame-banana.webp', k: 2.69 },
+  fm: { name: 'إطار القرد', price: 400, src: 'gifts/frame-monkey.webp', k: 1.99 },
+};
 export function frameHTML(fr) {
-  const m = typeof fr === 'string' && /^f(\d+)$/.exec(fr);
-  const k = m && FRAME_SCALE[+m[1] - 1];
-  if (!k) return '';
-  return `<img class="frame" data-k="${m[1]}" src="gifts/frame${m[1]}.webp" alt="" draggable="false" style="width:${(k * 100).toFixed(1)}%;height:${(k * 100).toFixed(1)}%">`;
+  const f = FRAMES[fr];
+  if (!f) return '';
+  return `<img class="frame" data-f="${fr}" src="${f.src}" alt="" draggable="false" style="width:${(f.k * 100).toFixed(1)}%;height:${(f.k * 100).toFixed(1)}%">`;
 }
