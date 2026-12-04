@@ -3,7 +3,7 @@
 export const CHARS = {
   girl: { name: 'البنت', price: 0, dance: 'chars/girl-dance.webp', dances: ['chars/girl-dance.webp', 'chars/girl-dance2.webp'] },
   boy: { name: 'الولد', price: 0, dance: 'chars/boy-dance.webp' },
-  player: { name: 'لاعب الكورة', price: 500, dance: 'chars/player-dance.webp', still: true },
+  player: { name: 'لاعب الكورة', price: 500, dance: 'chars/player-dance.webp', wide: true },
   monkey: { name: 'القرد الروش', price: 1500, dance: 'chars/monkey-dance.webp' },
 };
 export const AVATAR_IDS = Object.keys(CHARS);
@@ -56,7 +56,7 @@ export function dancerHTML(id, cls = '', any = false, profile = false) {
   if (BOT_AVATARS.includes(id)) return `<div class="dancer robo ${cls}"><div class="avatar">${avatarInner(id)}</div></div>`;
   const c = CHARS[id] ? id : 'boy';
   // in the profile a wide dance (arms spread) would look small: show him standing
-  if (profile && CHARS[c].still) return `<div class="dancer idle ${cls}"><img src="chars/${c}.webp" alt="" draggable="false"></div>`;
+  if (CHARS[c].wide) cls += ' wide';
   const ds = CHARS[c].dances || (CHARS[c].dance ? [CHARS[c].dance] : []);
   const src = any ? ds[Math.floor(Math.random() * ds.length)] : ds[0];
   return src

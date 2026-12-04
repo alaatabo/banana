@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=57';
-import { CHARS, FRAMES } from './avatars.js?v=57';
+import { getStore, isLocalOnly } from './store.js?v=59';
+import { CHARS, FRAMES } from './avatars.js?v=59';
 
 const KEY = 'banana.profile';
 const LV = 300; // XP per level

@@ -1,7 +1,7 @@
 // The host runs the engine: bots, timers, and pushing views to seats.
 // Used as-is for offline games; online play wraps it with a network layer.
-import { createGame, act, viewFor, eventsFor, RuleError } from './engine.js?v=57';
-import { Bot } from './bot.js?v=57';
+import { createGame, act, viewFor, eventsFor, RuleError } from './engine.js?v=59';
+import { Bot } from './bot.js?v=59';
 
 // Seconds per decision. `turn` applies to the player whose turn it is
 // (every step of his turn); the short prompts give everyone 5 s.

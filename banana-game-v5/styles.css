@@ -1211,3 +1211,16 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .pf-stats span { font-size: .62rem; }
 .pf-info .g-btn { min-height: 42px; font-size: .9rem; padding: 8px 6px; }
 .pf-note { font-size: .66rem; }
+/* a dance with spread arms keeps the same body height as the others: the arms may reach over the side */
+.dancer.wide { overflow: visible; position: relative; z-index: 2; }
+.dancer.wide img { max-width: none; height: 100%; width: auto; }
+.pf-stage { position: relative; z-index: 2; }
+.dance-one .dancer.wide img { height: 100%; }
+.dancer.wide { width: 100%; min-width: 0; }
+.dancer.wide img { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); }
+.pf-stage { min-width: 0; }
+.pf-stage { z-index: 0; }
+.pf-info { position: relative; z-index: 3; }
+/* the banana counter on the right, the sound button on the left */
+.coin-pill { left: auto; right: 12px; top: max(10px, env(safe-area-inset-top)); }
+.pf-bar .coin-pill { right: auto; }

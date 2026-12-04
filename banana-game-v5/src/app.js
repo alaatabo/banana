@@ -1,15 +1,15 @@
-import { learnHTML, LEARN } from './learn.js?v=57';
-import { pickBotNames } from './bot.js?v=57';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=57';
-import { onSecretTap, unlockAll } from './secret.js?v=57';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS } from './avatars.js?v=57';
-import * as PF from './profile.js?v=57';
-import { Host } from './host.js?v=57';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=57';
-import { NUM_EFFECT } from './engine.js?v=57';
-import * as Net from './net.js?v=57';
-import { isLocalOnly } from './store.js?v=57';
-import * as FX from './fx.js?v=57';
+import { learnHTML, LEARN } from './learn.js?v=59';
+import { pickBotNames } from './bot.js?v=59';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=59';
+import { onSecretTap, unlockAll } from './secret.js?v=59';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS } from './avatars.js?v=59';
+import * as PF from './profile.js?v=59';
+import { Host } from './host.js?v=59';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=59';
+import { NUM_EFFECT } from './engine.js?v=59';
+import * as Net from './net.js?v=59';
+import { isLocalOnly } from './store.js?v=59';
+import * as FX from './fx.js?v=59';
 
 const $app = document.getElementById('app');
 const APP_DATE = '٣ ديسمبر ٢٠٢٦';
