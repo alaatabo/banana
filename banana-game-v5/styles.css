@@ -1224,3 +1224,51 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 /* the banana counter on the right, the sound button on the left */
 .coin-pill { left: auto; right: 12px; top: max(10px, env(safe-area-inset-top)); }
 .pf-bar .coin-pill { right: auto; }
+/* v51: dances as video on a canvas */
+.dancer { position: relative; }
+.dancer canvas { display: block; height: 100%; width: auto; max-width: 100%; object-fit: contain; filter: drop-shadow(0 6px 8px rgba(0,0,0,.45)); }
+.dancer .dance-still { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); height: 100%; }
+.dancer.playing .dance-still { display: none; }
+.dancer:not(.playing) canvas { visibility: hidden; }
+.dancer canvas { margin: 0 auto; }
+.dancer.wide canvas { max-width: none; }
+
+/* the legend: the most expensive character */
+.lg-fx { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.lg-beams { position: absolute; left: 50%; bottom: -10%; width: 0; height: 0; }
+.lg-beams span { position: absolute; bottom: 0; left: -40px; width: 80px; height: 160vh; transform-origin: 50% 100%; background: linear-gradient(to top, rgba(255,236,150,.75), rgba(255,236,150,.25) 45%, rgba(255,236,150,0) 80%); filter: blur(6px); mix-blend-mode: screen; animation: beam 3.2s ease-in-out infinite alternate; }
+.lg-beams span:nth-child(1) { --a: -38deg; --b: -12deg; }
+.lg-beams span:nth-child(2) { --a: 34deg; --b: 8deg; animation-delay: -.8s; }
+.lg-beams span:nth-child(3) { --a: -16deg; --b: 22deg; animation-delay: -1.6s; background: linear-gradient(to top, rgba(255,90,90,.55), rgba(255,90,90,0) 70%); }
+.lg-beams span:nth-child(4) { --a: 18deg; --b: -26deg; animation-delay: -2.4s; background: linear-gradient(to top, rgba(120,200,255,.5), rgba(120,200,255,0) 70%); }
+@keyframes beam { from { transform: rotate(var(--a)); } to { transform: rotate(var(--b)); } }
+.lg-flash i { position: absolute; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle, #fff 0 25%, rgba(255,255,255,.6) 40%, rgba(255,255,255,0) 70%); opacity: 0; animation: flash 2.2s linear infinite; }
+@keyframes flash { 0%, 86%, 100% { opacity: 0; transform: scale(.4); } 90% { opacity: 1; transform: scale(2.4); } 94% { opacity: .3; transform: scale(1.4); } }
+.lg-glow { position: absolute; left: 50%; bottom: 0; width: 120%; height: 55%; transform: translateX(-50%); background: radial-gradient(ellipse at 50% 100%, rgba(255,200,60,.55), rgba(255,200,60,0) 65%); animation: glow 1.6s ease-in-out infinite alternate; }
+@keyframes glow { to { opacity: .55; } }
+.legend-show { background: radial-gradient(circle at 50% 40%, #5b1020, #12040a 70%); }
+.legend-show .dance-row, .legend-show .dance-title, .legend-show .earn, .legend-show .dance-skip { position: relative; z-index: 3; }
+.lg-crowd { position: absolute; left: 50%; bottom: -4px; width: max(130%, 700px); transform: translateX(-50%); z-index: 4; pointer-events: none; animation: crowd .5s ease-in-out infinite alternate; }
+@keyframes crowd { to { transform: translateX(-50%) translateY(10px); } }
+.legend-title { background: linear-gradient(90deg, #fff3b0, #ffd84d, #ff9f1a, #ffd84d, #fff3b0); background-size: 200% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: none; filter: drop-shadow(0 4px 0 #3a1404) drop-shadow(0 0 16px rgba(255,200,60,.8)); animation: titlePop .6s cubic-bezier(.3,1.6,.5,1) both, shine 2s linear infinite; }
+@keyframes shine { to { background-position: -200% 0; } }
+.legend-show .dancer.legend canvas, .pf-stage .dancer.legend canvas { filter: drop-shadow(0 0 14px rgba(255,210,80,.85)) drop-shadow(0 6px 8px rgba(0,0,0,.5)); }
+.legend-stage { position: relative; }
+.legend-stage .lg-fx { inset: -30px -10px -6px; border-radius: 14px; }
+.legend-stage .lg-beams span { height: 520px; width: 60px; left: -30px; }
+.legend-stage .dancer { z-index: 2; }
+/* shop + table */
+.shop-it.legend-it { filter: drop-shadow(0 0 3px #ffd84d) drop-shadow(0 0 12px rgba(255,190,40,.9)) drop-shadow(0 5px 4px rgba(0,0,0,.35)); animation: lgPulse 2s ease-in-out infinite; }
+@keyframes lgPulse { 50% { filter: drop-shadow(0 0 6px #fff3b0) drop-shadow(0 0 20px rgba(255,190,40,1)) drop-shadow(0 5px 4px rgba(0,0,0,.35)); } }
+.lg-tag { position: absolute; top: -10px; left: 50%; transform: translateX(-50%) rotate(-3deg); z-index: 2; padding: 2px 14px; font-family: var(--display); font-size: .95rem; color: #3a1404; background: linear-gradient(90deg, #ffe680, #ffb300, #ffe680); border: 2px solid #3a1404; border-radius: 10px; white-space: nowrap; }
+.avatar.legend-av { box-shadow: 0 0 0 3px #ffd84d, 0 0 14px 4px rgba(255,190,40,.9); animation: lgRing 1.8s ease-in-out infinite; }
+@keyframes lgRing { 50% { box-shadow: 0 0 0 3px #fff3b0, 0 0 22px 7px rgba(255,190,40,1); } }
+@media (prefers-reduced-motion: reduce) { .lg-beams span, .lg-flash i, .lg-crowd, .legend-title, .shop-it.legend-it, .avatar.legend-av, .lg-glow { animation: none; } }
+.dancer.wide canvas { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); max-width: none; }
+.lg-crowd.mini { width: 190%; bottom: -12px; z-index: 3; opacity: .95; animation-duration: .45s; }
+.legend-stage { overflow: visible; }
+.legend-stage .lg-fx { overflow: hidden; }
+.pf-stage .dancer.wide canvas { left: auto; right: -14px; transform: none; height: 92%; }
+.lg-crowd.mini { width: 112%; left: 50%; bottom: -10px; }
+.pf-top { overflow: hidden; }
+.pf-tabs button.on { border-image: url('cards/ui/wy2.webp') 60 100 fill / 16px 26px stretch; }

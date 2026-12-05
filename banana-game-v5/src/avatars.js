@@ -1,10 +1,10 @@
 // Player characters. Everyone starts with the girl or the boy for free; other
 // characters are bought in the shop with bananas. Robots get a robot face.
 export const CHARS = {
-  girl: { name: 'البنت', price: 0, dance: 'chars/girl-dance.webp', dances: ['chars/girl-dance.webp', 'chars/girl-dance2.webp'] },
-  boy: { name: 'الولد', price: 0, dance: 'chars/boy-dance.webp' },
-  player: { name: 'لاعب الكورة', price: 500, dance: 'chars/player-dance.webp', wide: true },
-  monkey: { name: 'القرد الروش', price: 1500, dance: 'chars/monkey-dance.webp' },
+  girl: { name: 'البنت', price: 0, dances: ['girl', 'girl2'] },
+  boy: { name: 'الولد', price: 0, dances: ['boy'] },
+  monkey: { name: 'القرد الروش', price: 1500, dances: ['monkey'] },
+  star: { name: 'الماجيكو', price: 5000, dances: ['star'], legend: true, wide: true },
 };
 export const AVATAR_IDS = Object.keys(CHARS);
 export const BOT_AVATARS = ['bot0', 'bot1', 'bot2', 'bot3'];
@@ -52,15 +52,18 @@ export function avatarInner(id) {
 export const isPlayerAvatar = (id) => AVATAR_IDS.includes(id);
 
 // The whole character, dancing (a still picture that sways if it has no dance yet).
-export function dancerHTML(id, cls = '', any = false, profile = false) {
+// The whole character, dancing. A dance is a video: the picture on top, its
+// see-through mask below; dance.js joins the two on a canvas.
+export const isLegend = (id) => !!(CHARS[id] && CHARS[id].legend);
+export function dancerHTML(id, cls = '', any = false) {
   if (BOT_AVATARS.includes(id)) return `<div class="dancer robo ${cls}"><div class="avatar">${avatarInner(id)}</div></div>`;
   const c = CHARS[id] ? id : 'boy';
-  // in the profile a wide dance (arms spread) would look small: show him standing
+  const ds = CHARS[c].dances || [];
+  const d = any ? ds[Math.floor(Math.random() * ds.length)] : ds[0];
+  if (CHARS[c].legend) cls += ' legend';
   if (CHARS[c].wide) cls += ' wide';
-  const ds = CHARS[c].dances || (CHARS[c].dance ? [CHARS[c].dance] : []);
-  const src = any ? ds[Math.floor(Math.random() * ds.length)] : ds[0];
-  return src
-    ? `<div class="dancer ${cls}"><img src="${src}" alt="" draggable="false"></div>`
+  return d
+    ? `<div class="dancer ${cls}"><img class="dance-still" src="chars/${c}.webp" alt="" draggable="false"><canvas data-dance="chars/${d}-dance.mp4" aria-hidden="true"></canvas></div>`
     : `<div class="dancer sway ${cls}"><img src="chars/${c}.webp" alt="" draggable="false"></div>`;
 }
 

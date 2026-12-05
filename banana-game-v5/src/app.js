@@ -1,15 +1,16 @@
-import { learnHTML, LEARN } from './learn.js?v=59';
-import { pickBotNames } from './bot.js?v=59';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=59';
-import { onSecretTap, unlockAll } from './secret.js?v=59';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS } from './avatars.js?v=59';
-import * as PF from './profile.js?v=59';
-import { Host } from './host.js?v=59';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=59';
-import { NUM_EFFECT } from './engine.js?v=59';
-import * as Net from './net.js?v=59';
-import { isLocalOnly } from './store.js?v=59';
-import * as FX from './fx.js?v=59';
+import { learnHTML, LEARN } from './learn.js?v=61';
+import { pickBotNames } from './bot.js?v=61';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=61';
+import { onSecretTap, unlockAll } from './secret.js?v=61';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=61';
+import { wakeDances, preloadDance } from './dance.js?v=61';
+import * as PF from './profile.js?v=61';
+import { Host } from './host.js?v=61';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=61';
+import { NUM_EFFECT } from './engine.js?v=61';
+import * as Net from './net.js?v=61';
+import { isLocalOnly } from './store.js?v=61';
+import * as FX from './fx.js?v=61';
 
 const $app = document.getElementById('app');
 const APP_DATE = '٣ ديسمبر ٢٠٢٦';
@@ -819,6 +820,7 @@ function render() {
   ui._lastScreen = ui.screen;
   renderScreen();
   if (keep) { const n = $app.querySelector('.screen'); if (n) n.scrollTop = keep; }
+  wakeDances($app);
 }
 function renderScreen() {
   if (ui.screen === 'home') return renderHome();
@@ -961,7 +963,7 @@ function shopPreview(it) {
 function shopItemHTML(it) {
   const own = PF.owns(it.id), worn = own && itemWorn(it);
   const st = worn ? 'لابسه ✓' : own ? (PF.isTrial(it.id) ? 'هدية ٢٤ ساعة' : 'معاك') : `${COIN}${fmtN(it.price)}`;
-  return `<button class="shop-it ${worn ? 'on' : ''} ${own ? 'own' : ''}" data-shop="${it.id}">${shopPreview(it)}<b>${esc(it.name)}</b><span class="pr">${st}</span></button>`;
+  return `<button class="shop-it ${worn ? 'on' : ''} ${own ? 'own' : ''} ${it.kind === 'char' && isLegend(it.id) ? 'legend-it' : ''}" data-shop="${it.id}">${it.kind === 'char' && isLegend(it.id) ? '<span class="lg-tag">أسطوري</span>' : ''}${shopPreview(it)}<b>${esc(it.name)}</b><span class="pr">${st}</span></button>`;
 }
 function shopTap(id) {
   const it = PF.itemById(id);
@@ -993,7 +995,7 @@ function renderProfile() {
   $app.innerHTML = screen(`
     <div class="pf-bar">${backBtn('home')}${coinPill()}</div>
     <div class="pf-top">
-      <div class="pf-stage">${dancerHTML(myAvatar(), 'big', false, true)}</div>
+      <div class="pf-stage ${isLegend(myAvatar()) ? 'legend-stage' : ''}">${isLegend(myAvatar()) ? LEGEND_FX(10) : ''}${dancerHTML(myAvatar(), 'big')}${isLegend(myAvatar()) ? '<img class="lg-crowd mini" src="cards/ui/crowd.webp" alt="" aria-hidden="true">' : ''}</div>
       <div class="pf-info">
         <div class="field"><span class="ribbon wdy">اسمك</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك"></div>
         <div class="pf-lvl"><span class="lv">مستوى ${fmtN(L.lvl)}</span><div class="xpbar"><i style="width:${(L.into / L.need) * 100}%"></i></div><small>${fmtN(L.into)} / ${fmtN(L.need)} نقطة خبرة</small></div>
@@ -1044,7 +1046,7 @@ function countMatch(e) {
   const me = ui.me;
   if (!me) return;
   if (e.type === 'roundStart') {
-    if (e.round === 1 && !e.tiebreak && (!ui.mx || ui.mx.done)) ui.mx = newMx();
+    if (e.round === 1 && !e.tiebreak && (!ui.mx || ui.mx.done)) { ui.mx = newMx(); const c = CHARS[myAvatar()]; if (c && c.dances) preloadDance(`chars/${c.dances[0]}-dance.mp4`); }
     if (ui.mx) { ui.mx.kind = e.kind || ''; ui.mx.banana = false; }
     return;
   }
@@ -1074,21 +1076,30 @@ function countMatch(e) {
       m.done = true;
       const won = (e.winners || []).includes(me), online = !(ui.conn && ui.conn.local), team = !!(ui.view && ui.view.mode === 'team');
       ui.earned = PF.awardMatch({ ...m, matches: 1, won, online, teamMatch: team ? 1 : 0, winOnline: won && online ? 1 : 0, cleanWin: won && !m.snapBad ? 1 : 0 });
-      ui.danceUntil = Date.now() + 7000;
+      ui.danceUntil = Date.now() + 7000; ui.cheered = false;
       setTimeout(() => { if (ui.danceUntil && Date.now() >= ui.danceUntil - 60) { ui.danceUntil = 0; render(); } }, 7050);
       break;
     }
   }
 }
+// The stage show for the legendary character: lights, a cheering crowd, flashes.
+function LEGEND_FX(n) {
+  const fl = Array.from({ length: n }, (_, i) => `<i style="left:${(i * 53 + 7) % 96}%;top:${(i * 29 + 11) % 70}%;animation-delay:${((i * 0.37) % 2.2).toFixed(2)}s"></i>`).join('');
+  return `<div class="lg-fx" aria-hidden="true"><div class="lg-beams"><span></span><span></span><span></span><span></span></div><div class="lg-flash">${fl}</div><div class="lg-glow"></div></div>`;
+}
 function danceHTML(winners) {
   const v = ui.view, iWon = winners.includes(ui.me);
   const ws = winners.map((w) => v.players.find((p) => p.id === w)).filter(Boolean);
+  const legend = ws.some((p) => isLegend(p.av));
+  if (legend && !ui.cheered) { ui.cheered = true; sfx('cheer'); }
   const E = ui.earned;
   const conf = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${((i * 0.23) % 2.4).toFixed(2)}s;background:${['#ffd84d', '#ff4f8b', '#2aa2b1', '#7fe3a0', '#fff3cf'][i % 5]}"></i>`).join('');
   if (!ui.danceSrc) ui.danceSrc = {};
   const dz = ws.map((p) => `<div class="dance-one">${ui.danceSrc[p.id] || (ui.danceSrc[p.id] = dancerHTML(p.av || 'boy', 'big', true))}<b>${esc(p.id === ui.me ? 'إنت' : p.name)}</b></div>`).join('');
   const earn = E ? `<div class="earn">${COIN}<b>+${fmtN(E.coins)}</b>${E.ups ? `<span>مستوى جديد! +${fmtN(E.levelCoins)}</span>` : ''}${E.done.length ? `<span>خلّصت مهمة: ${esc(PF.missionText(E.done[0]))}</span>` : ''}${E.capped ? '<span>خلص موز الروبوتات النهارده، العب أونلاين</span>' : ''}</div>` : '';
-  return `<div class="dance-bg" data-ui="skip-dance"><div class="confetti" aria-hidden="true">${conf}</div><div class="dance-title">${iWon ? 'كسبت!' : 'بطل البنانا'}</div><div class="dance-row">${dz}</div>${earn}<p class="dance-skip">دوس في أي حتة تكمّل</p></div>`;
+  const lg = legend ? `${LEGEND_FX(18)}<img class="lg-crowd" src="cards/ui/crowd.webp" alt="" aria-hidden="true">` : '';
+  const title = legend ? `<div class="dance-title legend-title">الماجيكو كسب!</div>` : `<div class="dance-title">${iWon ? 'كسبت!' : 'بطل البنانا'}</div>`;
+  return `<div class="dance-bg ${legend ? 'legend-show' : ''}" data-ui="skip-dance">${lg}<div class="confetti" aria-hidden="true">${conf}</div>${title}<div class="dance-row">${dz}</div>${earn}<p class="dance-skip">دوس في أي حتة تكمّل</p></div>`;
 }
 
 function renderHome() {
@@ -1165,6 +1176,7 @@ function avatarHTML(pid, opts = {}, av = null, fr = null) {
   if (fr) cls.push('framed');
   if (opts.active) cls.push('active');
   if (opts.small) cls.push('small');
+  if (isLegend(av)) cls.push('legend-av');
   return `<div class="${cls.join(' ')}">${(av && avatarInner(av)) || BANANA_FACE}${frameHTML(fr)}${opts.ring ? `<i class="ring" id="ring-${pid}"></i>` : ''}</div>`;
 }
 

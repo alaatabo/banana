@@ -21,7 +21,7 @@ function ac() {
   return ctx;
 }
 // recorded sounds (decoded once, after the first touch)
-const SAMPLES = { monkeyRec: 'sounds/monkey.mp3', monkeyTap: 'sounds/monkey-tap.mp3', parrotTap: 'sounds/parrot-tap.mp3', gorillaRec: 'sounds/gorilla.mp3', freezeRec: 'sounds/freeze.mp3', tornadoRec: 'sounds/tornado.mp3', elephantRec: 'sounds/elephant.mp3', swapRec: 'sounds/swap.mp3', curseRec: 'sounds/curse.mp3', peacockRec: 'sounds/peacock.mp3', owlRec: 'sounds/owl.mp3', giraffeRec: 'sounds/giraffe.mp3', chameleonRec: 'sounds/chameleon.mp3', catRec: 'sounds/cat.mp3' };
+const SAMPLES = { monkeyRec: 'sounds/monkey.mp3', monkeyTap: 'sounds/monkey-tap.mp3', parrotTap: 'sounds/parrot-tap.mp3', gorillaRec: 'sounds/gorilla.mp3', freezeRec: 'sounds/freeze.mp3', tornadoRec: 'sounds/tornado.mp3', elephantRec: 'sounds/elephant.mp3', swapRec: 'sounds/swap.mp3', curseRec: 'sounds/curse.mp3', peacockRec: 'sounds/peacock.mp3', owlRec: 'sounds/owl.mp3', giraffeRec: 'sounds/giraffe.mp3', chameleonRec: 'sounds/chameleon.mp3', catRec: 'sounds/cat.mp3', cheerRec: 'sounds/cheer.mp3' };
 const bufs = {};
 function loadSamples() {
   for (const [k, url] of Object.entries(SAMPLES)) {
@@ -148,6 +148,7 @@ const S = {
   cGiraffe: () => { if (!sample('giraffeRec', 1)) S.magic(); },
   cChameleon: () => { if (!sample('chameleonRec', 1)) S.magic(); },
   cCat: () => { if (!sample('catRec', 1)) S.magic(); },
+  cheer: () => { sample('cheerRec', 1); },
   cTornado: () => { if (!sample('tornadoRec', 1)) S.tornado(); },
   whoosh: () => noise({ dur: 0.35, freq: 500, sweep: 2600, vol: 0.28, q: 1.5 }),
   splat: () => { noise({ dur: 0.25, freq: 700, sweep: 200, vol: 0.6, q: 0.8, type: 'lowpass' }); tone({ f: 180, f2: 60, type: 'sine', dur: 0.2, vol: 0.5 }); noise({ at: 0.05, dur: 0.15, freq: 1800, vol: 0.2 }); },

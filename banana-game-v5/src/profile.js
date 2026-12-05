@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=59';
-import { CHARS, FRAMES } from './avatars.js?v=59';
+import { getStore, isLocalOnly } from './store.js?v=61';
+import { CHARS, FRAMES } from './avatars.js?v=61';
 
 const KEY = 'banana.profile';
 const LV = 300; // XP per level
@@ -56,8 +56,15 @@ const fresh = () => ({
   stats: { matches: 0, wins: 0, rounds: 0, bananas: 0 },
   daily: { last: null, streak: 0 }, missions: null, bots: { day: null, n: 0 }, trial: null, code: null, recent: {},
 });
+// The football player left the shop: whoever bought him gets his bananas back.
+function migrate(p) {
+  if (p.owned && p.owned.player) { delete p.owned.player; p.coins += 500; }
+  if (p.equip && p.equip.av === 'player') p.equip.av = 'boy';
+  if (p.trial && p.trial.id === 'player') p.trial = null;
+  return p;
+}
 function load() {
-  try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && p.v === 1) return { ...fresh(), ...p }; } catch {}
+  try { const p = JSON.parse(localStorage.getItem(KEY)); if (p && p.v === 1) return migrate({ ...fresh(), ...p }); } catch {}
   return fresh();
 }
 let P = load();
@@ -265,7 +272,7 @@ async function onUser(u) {
     const remote = await st.get(`users/${u.uid}`);
     if (remote && remote.v === 1) {
       const { friends, ...rest } = remote;
-      P = { ...fresh(), ...rest };
+      P = migrate({ ...fresh(), ...rest });
     } else if (!P.name && u.displayName) P.name = u.displayName.split(' ')[0].slice(0, 14);
     if (!P.code) P.code = await claimCode(u.uid);
   } catch {}
