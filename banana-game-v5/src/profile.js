@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=62';
-import { CHARS, FRAMES } from './avatars.js?v=62';
+import { getStore, isLocalOnly } from './store.js?v=63';
+import { CHARS, FRAMES } from './avatars.js?v=63';
 
 const KEY = 'banana.profile';
 export const DAILY = [10, 15, 20, 25, 30, 40, 100];
@@ -23,6 +23,9 @@ export const CARD_SKINS = {
 export const BASES = {
   bdef: { name: 'الخشب', price: 0, src: 'cards/slot.webp' },
   bvc: { name: 'Vice City', price: 1500, src: 'gifts/base-vc.webp', set: 'vc' },
+  bice: { name: 'الجليد', price: 1200, src: 'gifts/base-ice.webp' },
+  bball: { name: 'الملعب', price: 1200, src: 'gifts/base-ball.webp' },
+  bpha: { name: 'الفراعنة', price: 1200, src: 'gifts/base-pha.webp' },
 };
 export const SHOP = [
   ...Object.entries(CHARS).map(([id, c]) => ({ id, kind: 'char', name: c.name, price: c.price })),
@@ -203,9 +206,9 @@ export const TITLES = [
   { id: 'wins', key: 'wins', goal: 100, name: 'المحترف', how: 'اكسب ١٠٠ ماتش' },
   { id: 'fire', key: 'bestStreak', goal: 10, name: 'نار الغابة', how: 'اكسب ١٠ ماتشات ورا بعض' },
   { id: 'old', key: 'matches', goal: 300, name: 'ابن الغابة', how: 'العب ٣٠٠ ماتش' },
-  { id: 'map', key: 'storyStars', goal: 93, name: 'أسطورة الغابة', how: 'اجمع كل نجوم رحلة الموزة' },
+  { id: 'map', key: 'storyStars', goal: 3003, name: 'أسطورة الغابة', how: 'اجمع كل نجوم رحلة الموزة (٣٠٠٣ نجمة)' },
 ];
-export const titleCount = (t) => Math.min(t.goal, t.key === 'wins' || t.key === 'matches' ? P.stats[t.key] || 0 : t.key === 'bestStreak' ? P.streak.best || 0 : t.key === 'storyStars' ? Object.values((P.story && P.story.stars) || {}).reduce((a, n) => a + n, 0) : (P.ach[t.key] || 0));
+export const titleCount = (t) => Math.min(t.goal, t.key === 'wins' || t.key === 'matches' ? P.stats[t.key] || 0 : t.key === 'bestStreak' ? P.streak.best || 0 : t.key === 'storyStars' ? Object.values((P.story && P.story.st) || {}).reduce((a, r) => a + [...String(r)].reduce((x, c) => x + +c, 0), 0) : (P.ach[t.key] || 0));
 export const hasTitle = (id) => { const t = TITLES.find((x) => x.id === id); return !!t && titleCount(t) >= t.goal; };
 export const myTitle = () => (P.title && hasTitle(P.title) ? TITLES.find((x) => x.id === P.title).name : '');
 export function setTitle(id) { if (!id || hasTitle(id)) { P.title = id || null; save(); } }

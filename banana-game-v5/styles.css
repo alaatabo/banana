@@ -1431,3 +1431,34 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .st-why { list-style: none; margin: 0; padding: 0; font-weight: 700; font-size: .9rem; opacity: .75; }
 .st-why li.ok { opacity: 1; color: #ffd84d; text-shadow: 0 1px 0 var(--ink); }
 .st-talk { font-weight: 700; font-style: italic; padding: 8px 12px; border-radius: 12px; background: rgba(0,0,0,.25); }
+.bt-bottom { padding: 0 24px; width: auto; }
+.bt-load { left: 24px; right: 24px; }
+.base-bice .slot .plk, .shop-base.b-bice i { background-image: url('gifts/base-ice.webp'); inset: -10.7% -10.9% -12.3% -9.8%; }
+.base-bball .slot .plk, .shop-base.b-bball i { background-image: url('gifts/base-ball.webp'); inset: -12.6% -6.9% -16.4% -7.1%; }
+.base-bpha .slot .plk, .shop-base.b-bpha i { background-image: url('gifts/base-pha.webp'); inset: -22.6% -16.4% -25.2% -16.7%; }.st-world.wbtn { display: block; text-align: start; cursor: pointer; font: inherit; color: inherit; }
+.st-world.wbtn:active { transform: translateY(3px); }
+.st-prog { position: relative; height: 22px; border-radius: 11px; background: rgba(0,0,0,.45); border: 2px solid #3a1404; overflow: hidden; }
+.st-prog i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(#fff3a0, #ffd84d 45%, #f0a800); }
+[dir="rtl"] .st-prog i { inset: 0 0 0 auto; }
+.st-prog span { position: relative; display: block; text-align: center; font-weight: 800; font-size: .8rem; color: #fff; text-shadow: 0 1px 2px #000; line-height: 18px; }
+.st-chap { width: 100%; padding: 10px 10px 14px; border: 0 solid transparent; border-image: url('cards/ui/board.webp') 46 54 46 54 fill / 30px 34px 30px 34px stretch; }
+.st-chap .st-path { grid-template-columns: repeat(5, 1fr); gap: 12px 5px; }
+.st-chap .st-stone { min-height: 54px; }
+.st-chap .st-stone b { font-size: 1.15rem; }
+.st-chap .st-stars i { font-size: 10px; }
+.st-ch-h { display: flex; justify-content: space-between; align-items: center; margin: 0 6px 8px; }
+.st-ch-h b { font-family: var(--display); font-weight: 400; font-size: 1.25rem; color: #ffe38a; text-shadow: 0 2px 0 var(--ink); }
+.st-ch-h span { font-weight: 800; color: #fff3cf; text-shadow: 0 1px 0 var(--ink); font-size: .85rem; }
+.st-stone.cur { animation: pick 0.9s ease-in-out infinite; }
+.st-stone.wb b { font-size: 1.5rem; }
+.st-path.one { grid-template-columns: 1fr; max-width: 120px; margin: 0 auto; }
+.st-why li.main { font-size: .95rem; }
+.st-pcs { font-size: .75rem; letter-spacing: -2px; }
+.screen .sheet-bg.wbg { position: fixed; }
+/* every card base takes exactly the wood base's box, so neighbours never overlap;
+   9-slice keeps the corners (snow, scarab, palm…) undistorted */
+.base-bice .slot .plk, .shop-base.b-bice i, .base-bball .slot .plk, .shop-base.b-bball i, .base-bpha .slot .plk, .shop-base.b-bpha i, .base-bvc .slot .plk, .shop-base.b-bvc i { inset: -11% -13% !important; background: none !important; border: 0 solid transparent; border-image-slice: 20% fill; border-image-repeat: stretch; }
+.base-bice .slot .plk, .shop-base.b-bice i { border-image-source: url('gifts/base-ice.webp'); border-image-width: 20% 19%; }
+.base-bball .slot .plk, .shop-base.b-bball i { border-image-source: url('gifts/base-ball.webp'); border-image-width: 20% 17.1%; }
+.base-bpha .slot .plk, .shop-base.b-bpha i { border-image-source: url('gifts/base-pha.webp'); border-image-width: 20% 17.4%; }
+.base-bvc .slot .plk, .shop-base.b-bvc i { border-image-source: url('gifts/base-vc.webp'); border-image-width: 20% 17.2%; }
