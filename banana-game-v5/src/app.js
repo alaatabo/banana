@@ -1,20 +1,20 @@
-import { learnHTML, LEARN } from './learn.js?v=63';
-import { pickBotNames } from './bot.js?v=63';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=63';
-import { onSecretTap, unlockAll } from './secret.js?v=63';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=63';
-import { wakeDances, preloadDance } from './dance.js?v=63';
-import * as PF from './profile.js?v=63';
-import * as ST from './story.js?v=63';
-import { Host } from './host.js?v=63';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=63';
-import { NUM_EFFECT } from './engine.js?v=63';
-import * as Net from './net.js?v=63';
-import { isLocalOnly } from './store.js?v=63';
-import * as FX from './fx.js?v=63';
+import { learnHTML, LEARN } from './learn.js?v=66';
+import { pickBotNames } from './bot.js?v=66';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=66';
+import { onSecretTap, unlockAll } from './secret.js?v=66';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=66';
+import { wakeDances, preloadDance } from './dance.js?v=66';
+import * as PF from './profile.js?v=66';
+import * as ST from './story.js?v=66';
+import { Host } from './host.js?v=66';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=66';
+import { NUM_EFFECT } from './engine.js?v=66';
+import * as Net from './net.js?v=66';
+import { isLocalOnly } from './store.js?v=66';
+import * as FX from './fx.js?v=66';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٦ ديسمبر ٢٠٢٦ (٢)';
+const APP_DATE = '٦ ديسمبر ٢٠٢٦ (٥)';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -811,7 +811,8 @@ function startStory(w, i) {
   const st = ST.stage(w, i), W = w === 'k' ? ST.SECRET : ST.WORLDS[w], boss = ST.bossOf(st);
   const names = pickBotNames(3, LS.get('lastBots') || []);
   const players = [{ id: 'me', name: ui.name || 'أنا', av: myAvatar(), fr: myFrame() }];
-  st.bots.forEach((lv, k) => players.push({ id: 'b' + (k + 1), name: boss && k === 2 ? boss : names[k], bot: lv, av: 'bot' + k }));
+  const bImg = ST.bossImg(st);
+  st.bots.forEach((lv, k) => players.push({ id: 'b' + (k + 1), name: boss && k === 2 ? boss : names[k], bot: lv, av: boss && k === 2 && bImg ? 'boss:' + bImg : 'bot' + k }));
   const host = new Host({ mode: 'solo', players, timed: st.timed, turnSecs: st.turnSecs, rounds: st.rounds, beginner: st.beginner, mods: st.mods, botDelay: /fast/.test(location.search) ? 40 : 900 });
   ui.story = { w, i, table: W.table }; ui.storyRes = null; ui.turnSecs = st.turnSecs || 0; ui.sheet = null;
   ui.me = 'me';
@@ -854,7 +855,7 @@ function storyStageSheet() {
   const lv = { easy: 'سهل', medium: 'متوسط', hard: 'صعب', boss: 'بوس' };
   const line = st.wBoss ? W.boss.hi : st.chBoss ? 'عشان تعدّي الفصل لازم تعدّي عليا الأول!' : '';
   return woodSheet(esc(ST.stageTitle(st)), `<div class="parch st-sheet">
-    ${boss ? `<div class="st-boss">${avatarInner('bot2')}<div><b>${esc(boss)}</b>${line ? `<p>«${esc(line)}»</p>` : ''}</div></div>` : ''}
+    ${boss ? `<div class="st-boss ${ST.bossImg(st) ? 'big' : ''}">${ST.bossImg(st) ? `<img class="st-boss-full" src="chars/boss/${ST.bossImg(st)}.webp" alt="">` : avatarInner('bot2')}<div><b>${esc(boss)}</b>${line ? `<p>«${esc(line)}»</p>` : ''}</div></div>` : ''}
     <div class="st-facts"><span>الروبوتات: ${st.bots.map((b) => lv[b]).join('، ')}</span><span>الجولات (${fmtN(st.n)}): ${st.rounds.map(kindLabel).join(' · ')}</span>${st.timed ? `<span>الدور ${fmtN(st.turnSecs)} ثانية</span>` : '<span>الوقت مفتوح</span>'}${st.beginner ? '<span>كروت المبتدئين</span>' : ''}${W.twist ? `<span>${esc(W.twist)}</span>` : ''}</div>
     ${starRow(ST.starsOf(w, i))}${goalsHTML(st, null)}<p class="wb-hint">النجمة الأولى لازم عشان المرحلة اللي بعدها تتفتح.</p></div>
     <div class="row"><button class="plank gold" data-ui="story-go">${boss ? 'واجهه!' : 'يلا'}</button><button class="plank cream" data-close="1">رجوع</button></div>`);
@@ -864,7 +865,7 @@ function renderStory() {
   const total = ST.totalStars();
   const worlds = ST.WORLDS.map((W, w) => {
     const lock = ST.worldLock(w), done = ST.worldCleared(w);
-    return `<button class="st-world wbtn ${lock ? 'lock' : ''}" ${lock ? 'disabled' : `data-sw="${w}"`} style="background-image:url('${tableSrc(W.table)}')">
+    return `<button class="st-world wbtn ${lock ? 'lock' : ''}" ${lock ? 'disabled' : `data-sw="${w}"`} style="background-image:url('cards/maps/w${w}.webp')">
       <div class="st-head"><b>${fmtN(w + 1)}. ${esc(W.name)}</b>${ST.hasPiece(w) ? '<i class="st-piece">🗺️</i>' : ''}<span>${fmtN(ST.worldStars(w))}/${fmtN(ST.PER_WORLD * 3)} ★</span></div>
       <p class="st-tw">${lock ? `🔒 ${esc(lock)}` : esc(W.twist)}</p>
       <div class="st-prog"><i style="width:${done}%"></i><span>${fmtN(done)} / ${fmtN(ST.PER_WORLD)} مرحلة</span></div>
@@ -882,22 +883,56 @@ function renderStory() {
     ${worlds}${secret}
     ${ui.sheet === 'stage' ? storyStageSheet() : inviteSheet()}`);
 }
+// The world map: one long picture you scroll up, with a winding path of 100
+// stages. Every 10th stage is a chapter boss; the last one is the world boss.
+const MAP_GAP = 92, MAP_BOTTOM = 150, MAP_TOP = 330;
+const mapX = (i) => 50 + 30 * Math.sin(i * 0.72) + 6 * Math.sin(i * 0.23);
+function mapPath(pts) {
+  // smooth line through the points (Catmull-Rom as cubic Béziers)
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let k = 0; k < pts.length - 1; k++) {
+    const p0 = pts[k - 1] || pts[k], p1 = pts[k], p2 = pts[k + 1], p3 = pts[k + 2] || p2;
+    d += ` C${p1[0] + (p2[0] - p0[0]) / 6},${p1[1] + (p2[1] - p0[1]) / 6} ${p2[0] - (p3[0] - p1[0]) / 6},${p2[1] - (p3[1] - p1[1]) / 6} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
 function renderStoryWorld(w) {
-  const W = ST.WORLDS[w], cur = ST.nextStage(w);
-  const chapters = Array.from({ length: ST.PER_WORLD / ST.PER_CHAPTER }, (_, c) => {
-    const stones = Array.from({ length: ST.PER_CHAPTER }, (_, k) => {
-      const i = c * ST.PER_CHAPTER + k, open = ST.stageOpen(w, i), n = ST.starsOf(w, i), st = ST.stage(w, i);
-      return `<button class="st-stone ${open ? '' : 'lock'} ${st.wBoss ? 'boss wb' : st.chBoss ? 'boss' : ''} ${n ? 'done' : ''} ${i === cur && open ? 'cur' : ''}" ${open ? `data-stg="${w}|${i}"` : 'disabled'} style="--k:${k}"><b>${st.wBoss ? '☠' : st.chBoss ? '💀' : fmtN(i + 1)}</b>${starRow(n)}</button>`;
-    }).join('');
-    const cs = Array.from({ length: ST.PER_CHAPTER }, (_, k) => ST.starsOf(w, c * ST.PER_CHAPTER + k)).reduce((a, b) => a + b, 0);
-    return `<section class="st-chap" ${Math.floor(cur / ST.PER_CHAPTER) === c ? 'data-cur="1"' : ''}><div class="st-ch-h"><b>الفصل ${fmtN(c + 1)}</b><span>${fmtN(cs)}/٣٠ ★</span></div><div class="st-path">${stones}</div></section>`;
+  const W = ST.WORLDS[w], cur = ST.nextStage(w), N = ST.PER_WORLD;
+  const H = MAP_BOTTOM + (N - 1) * MAP_GAP + MAP_TOP;
+  const yOf = (i) => H - (MAP_BOTTOM + i * MAP_GAP);
+  const pts = Array.from({ length: N }, (_, i) => [mapX(i), yOf(i)]);
+  const doneTo = Math.min(cur, N - 1);
+  const nodes = pts.map(([x, y], i) => {
+    const st = ST.stage(w, i), open = ST.stageOpen(w, i), n = ST.starsOf(w, i), boss = ST.bossOf(st), img = ST.bossImg(st);
+    const cls = `mp-n ${open ? '' : 'lock'} ${n ? 'done' : ''} ${i === cur && open && !n ? 'cur' : ''} ${st.wBoss ? 'wboss' : st.chBoss ? 'cboss' : ''}`;
+    const face = st.wBoss ? (img ? `<img class="mp-full" src="chars/boss/${img}.webp" alt="">` : `<span class="mp-face">${avatarInner('bot2')}</span>`)
+      : st.chBoss ? `<span class="mp-face">${img ? `<img class="avf" src="chars/boss/${img}-head.webp" alt="">` : avatarInner('bot2')}</span>` : `<b>${fmtN(i + 1)}</b>`;
+    const tag = boss ? `<span class="mp-name">${esc(boss)}</span>` : '';
+    const sign = i % ST.PER_CHAPTER === 0 ? `<span class="mp-ch" style="left:${x > 50 ? x - 30 : x + 30}%;top:${y}px">الفصل ${fmtN(i / ST.PER_CHAPTER + 1)}</span>` : '';
+    return `${sign}<button class="${cls}" ${open ? `data-stg="${w}|${i}"` : 'disabled'} style="left:${x}%;top:${y}px">${face}${st.wBoss || st.chBoss ? '' : ''}${starRow(n)}${tag}</button>`;
   }).join('');
-  $app.innerHTML = screen(`
-    <div class="pf-bar"><button class="round" data-sw="-1" aria-label="رجوع" style="align-self:flex-start">${ICON.back}</button>${coinPill()}</div>
-    <div class="st-world st-banner" style="background-image:url('${tableSrc(W.table)}')"><div class="st-head"><b>${esc(W.name)}</b><span>${fmtN(ST.worldStars(w))}/${fmtN(ST.PER_WORLD * 3)} ★</span></div><p class="st-tw">${esc(W.twist)} · البوس: ${esc(W.boss.name)}</p></div>
-    ${chapters}
-    ${ui.sheet === 'stage' ? storyStageSheet() : inviteSheet()}`);
-  if (ui.storyScroll !== w) { ui.storyScroll = w; const el = $app.querySelector('[data-cur]'); if (el) setTimeout(() => el.scrollIntoView({ block: 'center' }), 30); }
+  const [cx, cy] = pts[Math.min(cur, N - 1)];
+  const cst = ST.stage(w, Math.min(cur, N - 1)), lift = cst.wBoss ? 95 : cst.chBoss ? 14 : 0;
+  const pin = `<img class="mp-pin" src="cards/ui/pin.webp" alt="" style="left:${cx}%;top:${cy - lift}px">`;
+  const nextW = w + 1 < ST.WORLDS.length ? ST.WORLDS[w + 1] : null;
+  const top = nextW ? `<button class="mp-next ${ST.worldLock(w + 1) ? 'lock' : ''}" ${ST.worldLock(w + 1) ? 'disabled' : `data-sw="${w + 1}"`}>${ST.worldLock(w + 1) ? '🔒 ' : ''}العالم الجاي: ${esc(nextW.name)}</button>` : '';
+  const start = `<div class="mp-start" style="top:${H - 60}px">بداية ${esc(W.name)}</div>`;
+  $app.innerHTML = `<div class="smap">
+    <div class="smap-top"><button class="round" data-sw="-1" aria-label="رجوع">${ICON.back}</button><div class="smap-t"><b>${esc(W.name)}</b><span>${fmtN(ST.worldStars(w))}/${fmtN(N * 3)} ★</span></div>${coinPill()}</div>
+    <div class="smap-scroll"><div class="smap-in" style="height:${H}px;background-image:url('cards/maps/w${w}.webp')">
+      <svg class="mp-path" viewBox="0 0 100 ${H}" preserveAspectRatio="none" aria-hidden="true">
+        <path d="${mapPath(pts)}" class="mp-road"/>
+        <path d="${mapPath(pts)}" class="mp-dots"/>
+        ${doneTo > 0 ? `<path d="${mapPath(pts.slice(0, doneTo + 1))}" class="mp-gold"/>` : ''}
+      </svg>
+      ${top}${start}${nodes}${pin}
+    </div></div>
+    ${ui.sheet === 'stage' ? storyStageSheet() : inviteSheet()}
+  </div>`;
+  const sc = $app.querySelector('.smap-scroll');
+  if (ui.storyScroll !== w) { ui.storyScroll = w; ui.mapTop = Math.max(0, cy - sc.clientHeight * 0.6); }
+  sc.scrollTop = ui.mapTop ?? 0;
+  sc.addEventListener('scroll', () => { ui.mapTop = sc.scrollTop; }, { passive: true });
 }
 
 function leaveGame() {
@@ -944,7 +979,7 @@ function showPromo() {
 // A rank's badge: its animal in a stone ring, with the five levels as little bananas.
 function rankBadge(r, sub, big) {
   const R = PF.RANKS[r] || PF.RANKS[0];
-  return `<span class="rk-badge r${r} ${big ? 'big' : ''}" title="${esc(R.name)}"><i class="rk-an">${R.an}</i>${R.crown ? '<i class="rk-crown">👑</i>' : ''}${sub ? `<i class="rk-subs">${[1, 2, 3, 4, 5].map((n) => `<b class="${n <= sub ? 'on' : ''}"></b>`).join('')}</i>` : ''}</span>`;
+  return `<span class="rk-badge r${r} ${big ? 'big' : ''}" title="${esc(R.name)}"><img class="rk-img" src="cards/ui/ranks/r${r}.webp" alt="" draggable="false">${sub ? `<i class="rk-subs">${[1, 2, 3, 4, 5].map((n) => `<b class="${n <= sub ? 'on' : ''}"></b>`).join('')}</i>` : ''}</span>`;
 }
 const rankOfLvl = (lvl) => { const l = Math.max(1, Math.min(PF.MAX_LVL, lvl || 1)); return { r: Math.floor((l - 1) / 5), sub: ((l - 1) % 5) + 1 }; };
 const lvlLabel = (lvl) => { const k = rankOfLvl(lvl); return PF.rankLabel({ name: PF.RANKS[k.r].name, sub: k.sub }); };

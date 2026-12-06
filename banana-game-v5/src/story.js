@@ -3,43 +3,43 @@
 // (1 -> 7), harder kinds (blind, double…), smarter robots, shorter turns, and a
 // stricter goal to pass (late stages: win without losing a single round).
 // Stars: ★ pass the stage · ★★ and ★★★ two extra challenges of that stage.
-import { prof, save, level, RANKS } from './profile.js?v=63';
+import { prof, save, level, RANKS } from './profile.js?v=66';
 
 export const PER_WORLD = 100, PER_CHAPTER = 10;
 export const WORLDS = [
   { id: 'jungle', name: 'الغابة', table: 'default', gift: 'gt1', kinds: ['normal'], twist: 'البداية: اتعلّم وكسّب',
-    boss: { name: 'القرد العجوز', hi: 'محدش بياخد موزة من غابتي وهو ماشي على رجليه!', bye: 'ماشي يا شاطر… خد المفتاح وروح النهر.' },
+    boss: { img: 'monkey', name: 'القرد العجوز', hi: 'محدش بياخد موزة من غابتي وهو ماشي على رجليه!', bye: 'ماشي يا شاطر… خد المفتاح وروح النهر.' },
     minions: ['الشمبانزي الغلس', 'الببغاء الرغاي', 'الثعبان الكسلان'] },
   { id: 'river', name: 'النهر', table: 'sea', gift: 'gt2', kinds: ['rush', 'double'], mods: { extra: { tornado: 2, swap: 2 } }, twist: 'الكومة مليانة تورنيدو وSwap',
-    boss: { name: 'التمساح', hi: 'محدش عدّى النهر وموزه معاه!', bye: 'آآآه سناني… عدّي يا عم، الصحرا مستنياك.' },
+    boss: { img: 'croc', name: 'التمساح', hi: 'محدش عدّى النهر وموزه معاه!', bye: 'آآآه سناني… عدّي يا عم، الصحرا مستنياك.' },
     minions: ['فرس النهر', 'الضفدع النطاط', 'البجعة الحشرية'] },
   { id: 'pharaoh', name: 'الفراعنة', table: 'sand', gift: 'bpha', kinds: ['blind', 'blind', 'five'], twist: 'جولات عمياني كتير',
-    boss: { name: 'أبو الهول', hi: 'عندي سؤال واحد… تقدر تكسب وإنت مش شايف؟', bye: 'جاوبت صح. اتفضل، الجليد ورا الهرم.' },
+    boss: { img: 'sphinx', name: 'أبو الهول', hi: 'عندي سؤال واحد… تقدر تكسب وإنت مش شايف؟', bye: 'جاوبت صح. اتفضل، الجليد ورا الهرم.' },
     minions: ['المومياء', 'الجعران الدهبي', 'القط الفرعوني'] },
   { id: 'ice', name: 'الجليد', table: 'sky', gift: 'bice', kinds: ['five', 'double', 'blind'], mods: { freezeLeft: 5, extra: { freeze: 2, plus: 2 } }, twist: 'التجميد بيقعد ٥ أدوار',
-    boss: { name: 'الدب القطبي', hi: 'هنا كل حاجة بتتجمّد… حتى أعصابك!', bye: 'برررر… ذوّبتني. روح الملعب.' },
+    boss: { img: 'bear', name: 'الدب القطبي', hi: 'هنا كل حاجة بتتجمّد… حتى أعصابك!', bye: 'برررر… ذوّبتني. روح الملعب.' },
     minions: ['البطريق', 'الفقمة', 'الذيب الأبيض'] },
   { id: 'stadium', name: 'الملعب', table: 'gt1', gift: 'bball', kinds: ['double', 'rush', 'open'], twist: 'جولات دابل: كل غلطة بتتحسب مرتين',
-    boss: { name: 'الكابتن', hi: 'ده ملعبي… والماتش ده محسوم قبل ما يبدأ.', bye: 'جول في الدقيقة ٩٠… برافو عليك.' },
+    boss: { img: 'rhino', name: 'الكابتن', hi: 'ده ملعبي… والماتش ده محسوم قبل ما يبدأ.', bye: 'جول في الدقيقة ٩٠… برافو عليك.' },
     minions: ['الحكم', 'الحارس', 'المهاجم'] },
   { id: 'cave', name: 'الكهف المظلم', table: 'night', gift: 'gt3', kinds: ['blind', 'five+blind', 'blind+double'], mods: { extra: { curse: 2 } }, twist: 'ضلمة: عمياني وكروت لعنة أكتر',
-    boss: { name: 'الخفاش العملاق', hi: 'في الضلمة… أنا بس اللي شايف.', bye: 'النور وجع عينيا… اطلع من هنا.' },
+    boss: { img: 'bat', name: 'الخفاش العملاق', hi: 'في الضلمة… أنا بس اللي شايف.', bye: 'النور وجع عينيا… اطلع من هنا.' },
     minions: ['العنكبوت', 'العقرب', 'الخلد'] },
   { id: 'island', name: 'جزيرة الفلامنجو', table: 'pink', gift: 'gt4', kinds: ['rush', 'rush+double', 'open'], twist: 'Rush: كروت أقل ووقت أقل',
-    boss: { name: 'ملكة الفلامنجو', hi: 'على جزيرتي، اللي بيتأخر بيغرق.', bye: 'رجلي الاتنين بتترعش… مبروك.' },
+    boss: { img: 'flamingo', name: 'ملكة الفلامنجو', hi: 'على جزيرتي، اللي بيتأخر بيغرق.', bye: 'رجلي الاتنين بتترعش… مبروك.' },
     minions: ['السلطعون', 'الطوقان', 'القرش'] },
   { id: 'volcano', name: 'البركان', table: 'gt5', gift: 'gt5', kinds: ['double', 'blind+double', 'five+double'], mods: { extra: { tornado: 2, curse: 1 } }, twist: 'الأرض نار: دابل وتورنيدو',
-    boss: { name: 'تنين البركان', hi: 'هحرق كروتك قبل ما تلمسها!', bye: 'النار طفت… إنت أسخن مني.' },
-    minions: ['السمندل', 'الغوريلا الحمرا', 'النسر'] },
+    boss: { img: 'dragon', name: 'تنين البركان', hi: 'هحرق كروتك قبل ما تلمسها!', bye: 'النار طفت… إنت أسخن مني.' },
+    minions: ['السمندل', 'الجاموس الناري', 'النسر'] },
   { id: 'olive', name: 'بلاد الزيتون', table: 'palestine', gift: 'gt6', kinds: ['blind', 'double', 'five', 'rush'], mods: { freezeLeft: 4, extra: { guard: 1, copy: 1 } }, twist: 'كل حاجة متلخبطة',
-    boss: { name: 'حارس الزيتون', hi: 'الشجرة دي عمرها ألف سنة… وأنا كمان.', bye: 'إنت تستاهل. الطريق لفايس سيتي مفتوح.' },
+    boss: { img: 'owl', name: 'حارس الزيتون', hi: 'الشجرة دي عمرها ألف سنة… وأنا كمان.', bye: 'إنت تستاهل. الطريق لفايس سيتي مفتوح.' },
     minions: ['الحصان العربي', 'الصقر', 'الغزال'] },
   { id: 'vice', name: 'Vice City', table: 'tvc', gift: 'bvc', kinds: ['blind+double', 'rush+double', 'five+blind', 'blind'], mods: { freezeLeft: 5, extra: { tornado: 1, curse: 1, freeze: 1 } }, twist: 'المدينة الأخيرة: كل الصعب مع بعض',
-    boss: { name: 'زعيم فايس سيتي', hi: 'دي مدينتي… وهنا الموز كله بتاعي.', bye: 'إنت مش لاعب عادي… خد مفتاح المدينة.' },
+    boss: { img: 'gorilla', name: 'زعيم فايس سيتي', hi: 'دي مدينتي… وهنا الموز كله بتاعي.', bye: 'إنت مش لاعب عادي… خد مفتاح المدينة.' },
     minions: ['الحرامي', 'الدي جي', 'السواق'] },
 ];
 export const SECRET = { id: 'king', name: 'ملك الغابة الحقيقي', table: 'night', twist: '٧ جولات عمياني دابل ضد ٣ بوسات',
-  boss: { name: 'ملك الغابة الحقيقي', hi: 'جمعت الخريطة كلها… وجيت لحد عندي. يلا نشوف.', bye: 'من النهارده… إنت الملك.' } };
+  boss: { img: 'lion', name: 'ملك الغابة الحقيقي', hi: 'جمعت الخريطة كلها… وجيت لحد عندي. يلا نشوف.', bye: 'من النهارده… إنت الملك.' } };
 export const STAGES_TOTAL = WORLDS.length * PER_WORLD + 1;
 export const STARS_TOTAL = STAGES_TOTAL * 3;
 export const ALL_STARS_COINS = 10000, SECRET_COINS = 5000;
@@ -170,6 +170,13 @@ export function bossOf(st) {
   if (st.wBoss) return W.boss.name;
   if (st.chBoss) return W.minions[Math.floor(st.s / PER_CHAPTER) % W.minions.length];
   return '';
+}
+// The boss picture id for avatars ("boss:monkey"), or null when it has none yet.
+export function bossImg(st) {
+  if (st.secret) return SECRET.boss.img;
+  if (st.wBoss) return WORLDS[st.w].boss.img;
+  if (st.chBoss) return `m${st.w}-${(Math.floor(st.s / PER_CHAPTER) % WORLDS[st.w].minions.length) + 1}`;
+  return null;
 }
 export function stageTitle(st) {
   if (st.secret) return SECRET.name;

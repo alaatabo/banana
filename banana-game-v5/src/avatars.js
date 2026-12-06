@@ -44,6 +44,8 @@ export function avatarInner(id) {
   if (typeof id !== 'string') return null;
   const b = BOT_AVATARS.indexOf(id);
   if (b >= 0) return robot(b);
+  // story bosses: "boss:monkey" -> chars/boss/monkey-head.webp
+  if (/^boss:[a-z0-9-]+$/.test(id)) return `<img class="avf boss-av" src="chars/boss/${id.slice(5)}-head.webp" alt="" draggable="false">`;
   // an older version may still send its own picture ids: show the boy
   const c = CHARS[id] ? id : 'boy';
   return `<img class="avf" src="chars/${c}-head.webp" alt="" draggable="false">`;
@@ -57,6 +59,7 @@ export const isPlayerAvatar = (id) => AVATAR_IDS.includes(id);
 export const isLegend = (id) => !!(CHARS[id] && CHARS[id].legend);
 export function dancerHTML(id, cls = '', any = false) {
   if (BOT_AVATARS.includes(id)) return `<div class="dancer robo ${cls}"><div class="avatar">${avatarInner(id)}</div></div>`;
+  if (/^boss:[a-z0-9-]+$/.test(id)) return `<div class="dancer boss-d ${cls}"><img class="dance-still sway" src="chars/boss/${id.slice(5)}.webp" alt="" draggable="false"></div>`;
   const c = CHARS[id] ? id : 'boy';
   const ds = CHARS[c].dances || [];
   const d = any ? ds[Math.floor(Math.random() * ds.length)] : ds[0];

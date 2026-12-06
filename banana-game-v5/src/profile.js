@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=63';
-import { CHARS, FRAMES } from './avatars.js?v=63';
+import { getStore, isLocalOnly } from './store.js?v=66';
+import { CHARS, FRAMES } from './avatars.js?v=66';
 
 const KEY = 'banana.profile';
 export const DAILY = [10, 15, 20, 25, 30, 40, 100];
@@ -17,7 +17,7 @@ export const TABLE_GIFTS = [
 // Card faces: a set may cover only some cards; the rest keep the usual face.
 export const CARD_SKINS = {
   cdef: { name: 'الأصلية', price: 0, src: 'cards/n7.webp' },
-  cvc: { name: 'Vice City', price: 3500, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'back'], set: 'vc', soon: true },
+  cvc: { name: 'Vice City', price: 3500, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'back'], set: 'vc', soon: true },
 };
 // Card bases: the plate each card sits on at the table.
 export const BASES = {
