@@ -1,7 +1,7 @@
 // The host runs the engine: bots, timers, and pushing views to seats.
 // Used as-is for offline games; online play wraps it with a network layer.
-import { createGame, act, viewFor, eventsFor, RuleError } from './engine.js?v=61';
-import { Bot } from './bot.js?v=61';
+import { createGame, act, viewFor, eventsFor, RuleError } from './engine.js?v=62';
+import { Bot } from './bot.js?v=62';
 
 // Seconds per decision. `turn` applies to the player whose turn it is
 // (every step of his turn); the short prompts give everyone 5 s.
@@ -25,9 +25,10 @@ function paceOf(e) {
 }
 
 export class Host {
-  constructor({ mode, players, timed = true, seed = Date.now() & 0x7fffffff, botDelay = 900, onError, rounds, beginner = false }) {
-    this.state = createGame({ mode, players, seed, rounds, beginner });
+  constructor({ mode, players, timed = true, seed = Date.now() & 0x7fffffff, botDelay = 900, onError, rounds, beginner = false, mods = null, turnSecs = 0 }) {
+    this.state = createGame({ mode, players, seed, rounds, beginner, mods });
     this.timed = timed;
+    this.turnSecs = turnSecs;
     this.botDelay = botDelay;
     this.onError = onError || ((e) => console.error(e));
     this.bots = {};
@@ -156,7 +157,7 @@ export class Host {
     // The partner's chance to snap is short and never waits for an answer.
     const snapOnly = p.kind === 'snapWindow';
     if (!this.timed && !snapOnly) return;
-    const secs = snapOnly ? (this.pacing ? 2.5 : 0.2) : QUICK.has(p.kind) ? TIMERS.quick : TIMERS.turn;
+    const secs = snapOnly ? (this.pacing ? 2.5 : 0.2) : QUICK.has(p.kind) ? TIMERS.quick : this.turnSecs || TIMERS.turn;
     const slack = this.slack();
     this.deadline = Date.now() + slack + secs * 1000;
     this.timer = setTimeout(() => {

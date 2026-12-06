@@ -1,26 +1,45 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=61';
-import { CHARS, FRAMES } from './avatars.js?v=61';
+import { getStore, isLocalOnly } from './store.js?v=62';
+import { CHARS, FRAMES } from './avatars.js?v=62';
 
 const KEY = 'banana.profile';
-const LV = 300; // XP per level
-export const LEVEL_COINS = 100;
 export const DAILY = [10, 15, 20, 25, 30, 40, 100];
 export const BOT_CAP = 100;
 
 // Things in the shop. Free ones are owned by everyone.
 export const TABLE_GIFTS = [
-  { id: 'gt1', price: 1000 }, { id: 'gt2', price: 1000 }, { id: 'gt3', price: 1200 },
-  { id: 'gt4', price: 1200 }, { id: 'gt5', price: 1500 }, { id: 'gt6', price: 1500 },
+  { id: 'gt1', price: 1500 }, { id: 'gt2', price: 1500 }, { id: 'gt3', price: 1800 },
+  { id: 'gt4', price: 1800 }, { id: 'gt5', price: 2000 }, { id: 'gt6', price: 2000 },
+  { id: 'tvc', price: 2500, name: 'Vice City', src: 'gifts/table-vc.webp', set: 'vc' },
 ];
+// Card faces: a set may cover only some cards; the rest keep the usual face.
+export const CARD_SKINS = {
+  cdef: { name: 'الأصلية', price: 0, src: 'cards/n7.webp' },
+  cvc: { name: 'Vice City', price: 3500, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'back'], set: 'vc', soon: true },
+};
+// Card bases: the plate each card sits on at the table.
+export const BASES = {
+  bdef: { name: 'الخشب', price: 0, src: 'cards/slot.webp' },
+  bvc: { name: 'Vice City', price: 1500, src: 'gifts/base-vc.webp', set: 'vc' },
+};
 export const SHOP = [
   ...Object.entries(CHARS).map(([id, c]) => ({ id, kind: 'char', name: c.name, price: c.price })),
-  ...Object.entries(FRAMES).map(([id, f]) => ({ id, kind: 'frame', name: f.name, price: f.price })),
-  ...TABLE_GIFTS.map((t, i) => ({ id: t.id, kind: 'table', name: 'ترابيزة ' + (i + 1), price: t.price, src: `gifts/table${t.id.slice(2)}.webp` })),
+  ...Object.entries(FRAMES).map(([id, f]) => ({ id, kind: 'frame', name: f.name, price: f.price, set: f.set })),
+  ...TABLE_GIFTS.map((t, i) => ({ id: t.id, kind: 'table', name: t.name || 'ترابيزة ' + (i + 1), price: t.price, src: t.src || `gifts/table${t.id.slice(2)}.webp`, set: t.set })),
+  ...Object.entries(CARD_SKINS).map(([id, c]) => ({ id, kind: 'cards', ...c })),
+  ...Object.entries(BASES).map(([id, b]) => ({ id, kind: 'base', ...b })),
 ];
+// Packs: every item of a set together, cheaper than buying them one by one.
+export const PACKS = [{ id: 'pvc', kind: 'pack', name: 'Vice City', set: 'vc', price: 8000 }];
+for (const pk of PACKS) { pk.items = SHOP.filter((x) => x.set === pk.set).map((x) => x.id); pk.full = pk.items.reduce((a, id) => a + SHOP.find((x) => x.id === id).price, 0); SHOP.push(pk); }
 export const itemById = (id) => SHOP.find((x) => x.id === id);
+// What a pack costs me now: whatever I already own comes off its price.
+export function packPrice(pk) {
+  const have = pk.items.filter((id) => P.owned[id]).reduce((a, id) => a + itemById(id).price, 0);
+  return Math.max(0, pk.price - have);
+}
 
 // ---------------------------------------------------------------- missions
 // key = counter filled from one match (see app.js matchCounters)
@@ -54,7 +73,7 @@ const yesterday = () => { const d = new Date(Date.now() - 864e5); return `${d.ge
 const fresh = () => ({
   v: 1, name: '', coins: 200, xp: 0, owned: {}, equip: { av: null, fr: 'fb', tb: null },
   stats: { matches: 0, wins: 0, rounds: 0, bananas: 0 },
-  daily: { last: null, streak: 0 }, missions: null, bots: { day: null, n: 0 }, trial: null, code: null, recent: {},
+  daily: { last: null, streak: 0 }, streak: { n: 0, best: 0 }, ach: {}, title: null, missions: null, bots: { day: null, n: 0 }, trial: null, code: null, recent: {},
 });
 // The football player left the shop: whoever bought him gets his bananas back.
 function migrate(p) {
@@ -82,7 +101,7 @@ export function save() {
     saveT = setTimeout(() => {
       const st = getStore(), uid = auth.user.uid;
       st.update(`users/${uid}`, { ...P, at: Date.now() }).catch(() => {});
-      st.set(`public/${uid}`, { name: P.name || auth.user.displayName || 'لاعب', av: P.equip.av || 'boy', fr: P.equip.fr || null, lvl: level().lvl }).catch(() => {});
+      st.set(`public/${uid}`, { name: P.name || auth.user.displayName || 'لاعب', av: P.equip.av || 'boy', fr: P.equip.fr || null, lvl: level().lvl, title: myTitle() || null }).catch(() => {});
     }, 400);
   }
   changed();
@@ -92,6 +111,7 @@ export function save() {
 export function owns(id) {
   const it = itemById(id);
   if (!it) return false;
+  if (it.kind === 'pack') return it.items.every((x) => P.owned[x]) || ownerAll;
   if (it.price === 0 || ownerAll || P.owned[id]) return true;
   return !!(P.trial && P.trial.id === id && P.trial.until > Date.now());
 }
@@ -99,29 +119,37 @@ export const isTrial = (id) => !P.owned[id] && !!(P.trial && P.trial.id === id &
 export function buy(id) {
   const it = itemById(id);
   if (!it || owns(id) && !isTrial(id)) return { ok: false, why: 'owned' };
-  if (P.coins < it.price) return { ok: false, why: 'coins', need: it.price - P.coins };
-  P.coins -= it.price; P.owned[id] = true;
+  const cost = priceOf(it);
+  if (P.coins < cost) return { ok: false, why: 'coins', need: cost - P.coins };
+  P.coins -= cost;
+  if (it.kind === 'pack') { for (const x of it.items) { P.owned[x] = true; equip(itemById(x).kind, x, true); } save(); return { ok: true }; }
+  P.owned[id] = true;
   if (P.trial && P.trial.id === id) P.trial = null;
   equip(it.kind, id);
   return { ok: true };
 }
-export function equip(kind, id) {
+export const priceOf = (it) => (it.kind === 'pack' ? packPrice(it) : it.price);
+export function equip(kind, id, quiet) {
   if (id && !owns(id)) return false;
   if (kind === 'char') P.equip.av = id;
   if (kind === 'frame') P.equip.fr = id || null;
   if (kind === 'table') P.equip.tb = id || null;
-  save();
+  if (kind === 'cards') P.equip.ck = id || null;
+  if (kind === 'base') P.equip.bs = id || null;
+  if (!quiet) save();
   return true;
 }
 export const myChar = () => (P.equip.av && owns(P.equip.av) ? P.equip.av : 'boy');
 export const myFrameId = () => (P.equip.fr && owns(P.equip.fr) ? P.equip.fr : null);
 export const myTableGift = () => (P.equip.tb && owns(P.equip.tb) ? P.equip.tb : null);
+export const myCardSkin = () => (P.equip.ck && owns(P.equip.ck) ? P.equip.ck : 'cdef');
+export const myBase = () => (P.equip.bs && owns(P.equip.bs) ? P.equip.bs : 'bdef');
 export const needsChar = () => !P.equip.av;
 export function setName(n) { if (P.name !== n) { P.name = n; save(); } }
 
 // The secret code: one shop item, free for 24 hours.
 export function giveTrial() {
-  const pool = SHOP.filter((x) => x.price > 0 && !P.owned[x.id]);
+  const pool = SHOP.filter((x) => x.price > 0 && x.kind !== 'pack' && !P.owned[x.id]);
   if (!pool.length) return null;
   const it = pool[Math.floor(Math.random() * pool.length)];
   P.trial = { id: it.id, until: Date.now() + 864e5 };
@@ -131,10 +159,56 @@ export function giveTrial() {
 export function ownerUnlock() { ownerAll = true; changed(); }
 
 // ---------------------------------------------------------------- level
+// Ten jungle ranks, five levels each. Every rank asks for more XP per level.
+export const RANKS = [
+  { name: 'تايه', xp: 150, an: '🐣', snd: 'parrotTap' },
+  { name: 'كشّاف', xp: 250, an: '🐿️', snd: 'monkeyTap' },
+  { name: 'متعقّب', xp: 400, an: '🦊', snd: 'monkeyTap' },
+  { name: 'صياد', xp: 600, an: '🐆', snd: 'cGorilla' },
+  { name: 'حارس الشجرة', xp: 800, an: '🦉', snd: 'cOwl', gift: 'fm' },
+  { name: 'قائد القطيع', xp: 1000, an: '🐺', snd: 'cGorilla' },
+  { name: 'زعيم القبيلة', xp: 1300, an: '🦍', snd: 'cGorilla' },
+  { name: 'شيخ الأدغال', xp: 1600, an: '🐘', snd: 'cElephant', gift: 'gt6' },
+  { name: 'حاكم الغابة', xp: 2000, an: '🐯', snd: 'cGorilla' },
+  { name: 'ملك الغابة', xp: 2500, an: '🦁', snd: 'cGorilla', crown: true },
+];
+export const MAX_LVL = RANKS.length * 5;
 export function level(xp = P.xp) {
-  const lvl = 1 + Math.floor(xp / LV);
-  return { lvl, into: xp % LV, need: LV };
+  let left = Math.max(0, xp || 0);
+  for (let r = 0; r < RANKS.length; r++) {
+    for (let sub = 1; sub <= 5; sub++) {
+      const need = RANKS[r].xp;
+      if (left < need || (r === RANKS.length - 1 && sub === 5)) {
+        const max = r === RANKS.length - 1 && sub === 5;
+        return { lvl: r * 5 + sub, r, sub, into: max ? need : left, need, name: RANKS[r].name, an: RANKS[r].an, max };
+      }
+      left -= need;
+    }
+  }
 }
+// Bananas for each new level grow with the rank; a new rank pays extra.
+export const levelPay = (r) => 100 + 25 * r;
+export const rankPay = (r) => 300 * r;
+export const rankLabel = (L) => `${L.name} ${['١', '٢', '٣', '٤', '٥'][L.sub - 1]}`;
+
+// Titles: earned once a counter reaches its goal; the player wears one under his name.
+export const TITLES = [
+  { id: 'snap', key: 'snapOk', goal: 100, name: 'ملك البصّة', how: 'بصّر صح ١٠٠ مرة' },
+  { id: 'torn', key: 'tornados', goal: 50, name: 'التورنيدو', how: 'اعمل ٥٠ تورنيدو' },
+  { id: 'blind', key: 'blindWin', goal: 20, name: 'عيونه مقفولة', how: 'اكسب ٢٠ جولة عمياني' },
+  { id: 'bnn', key: 'bananaWin', goal: 25, name: 'صياد البنانا', how: 'قول بنانا واكسب ٢٥ مرة' },
+  { id: 'guard', key: 'guardOk', goal: 30, name: 'الدرع', how: 'احمي نفسك بـ Guard ٣٠ مرة' },
+  { id: 'copy', key: 'copies', goal: 40, name: 'نسخة طبق الأصل', how: 'استخدم Copy ٤٠ مرة' },
+  { id: 'swap', key: 'swaps', goal: 60, name: 'الحرامي', how: 'اعمل Swap ٦٠ مرة' },
+  { id: 'wins', key: 'wins', goal: 100, name: 'المحترف', how: 'اكسب ١٠٠ ماتش' },
+  { id: 'fire', key: 'bestStreak', goal: 10, name: 'نار الغابة', how: 'اكسب ١٠ ماتشات ورا بعض' },
+  { id: 'old', key: 'matches', goal: 300, name: 'ابن الغابة', how: 'العب ٣٠٠ ماتش' },
+  { id: 'map', key: 'storyStars', goal: 93, name: 'أسطورة الغابة', how: 'اجمع كل نجوم رحلة الموزة' },
+];
+export const titleCount = (t) => Math.min(t.goal, t.key === 'wins' || t.key === 'matches' ? P.stats[t.key] || 0 : t.key === 'bestStreak' ? P.streak.best || 0 : t.key === 'storyStars' ? Object.values((P.story && P.story.stars) || {}).reduce((a, n) => a + n, 0) : (P.ach[t.key] || 0));
+export const hasTitle = (id) => { const t = TITLES.find((x) => x.id === id); return !!t && titleCount(t) >= t.goal; };
+export const myTitle = () => (P.title && hasTitle(P.title) ? TITLES.find((x) => x.id === P.title).name : '');
+export function setTitle(id) { if (!id || hasTitle(id)) { P.title = id || null; save(); } }
 
 // ---------------------------------------------------------------- daily gift
 export function dailyState() {
@@ -201,11 +275,24 @@ export function awardMatch(c) {
     coins = Math.max(0, Math.min(coins, BOT_CAP - P.bots.n));
     P.bots.n += coins;
   }
-  const xp = 50 + 20 * c.roundsWon + (won ? 50 : 0);
-  const before = level().lvl;
+  const tBefore = TITLES.filter((t) => titleCount(t) >= t.goal).map((t) => t.id);
+  const xp = 50 + 20 * c.roundsWon + (won ? 50 : 0) + (c.xpBonus || 0);
+  if (!c.story) { P.streak.n = won ? P.streak.n + 1 : 0; P.streak.best = Math.max(P.streak.best, P.streak.n); }
+  const streakBonus = won && !c.story && P.streak.n >= 3 ? 5 + 5 * Math.min(P.streak.n - 2, 4) : 0;
+  coins += streakBonus;
+  const before = level();
   P.xp += xp;
-  const ups = level().lvl - before;
-  P.coins += coins + ups * LEVEL_COINS;
+  const after = level();
+  const ups = after.lvl - before.lvl;
+  let levelCoins = 0, gifts = [];
+  for (let l = before.lvl + 1; l <= after.lvl; l++) {
+    const r = Math.floor((l - 1) / 5);
+    levelCoins += levelPay(r);
+    if ((l - 1) % 5 === 0) { levelCoins += rankPay(r); const g = RANKS[r].gift; if (g && !P.owned[g]) { P.owned[g] = true; gifts.push(g); } }
+  }
+  P.coins += coins + levelCoins;
+  const ach = P.ach;
+  for (const k of ['snapOk', 'tornados', 'blindWin', 'bananaWin', 'guardOk', 'copies', 'swaps']) ach[k] = (ach[k] || 0) + (c[k] || 0);
   P.stats.matches++; if (won) P.stats.wins++;
   P.stats.rounds += c.roundsWon; P.stats.bananas += c.bananaWin;
   const done = [];
@@ -215,8 +302,9 @@ export function awardMatch(c) {
     m.n = Math.min(def.goal, m.n + (c[def.key] || 0));
     if (m.n >= def.goal) { m.done = true; done.push(m.id); }
   }
+  const newTitles = TITLES.filter((t) => titleCount(t) >= t.goal && !tBefore.includes(t.id)).map((t) => t.name);
   save();
-  return { coins, xp, ups, levelCoins: ups * LEVEL_COINS, done, capped: !c.online && coins === 0 };
+  return { coins, xp, ups, levelCoins, done, capped: !c.online && coins - streakBonus === 0, streak: won && !c.story ? P.streak.n : 0, streakBonus, rankUp: after.r > before.r ? after.r : -1, level: after, gifts, newTitles };
 }
 
 // ---------------------------------------------------------------- Google sign-in

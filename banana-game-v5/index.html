@@ -13,10 +13,18 @@
 <link rel="apple-touch-icon" href="icons/icon-192.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Lalezar&display=swap">
-<link rel="stylesheet" href="styles.css?v=61">
+<link rel="preload" as="image" href="cards/ui/loading.webp">
+<link rel="stylesheet" href="styles.css?v=62">
 </head>
 <body>
 <main id="app"></main>
-<script type="module" src="src/app.js?v=61"></script>
+<div id="boot" class="boot">
+  <img class="bt-logo" src="cards/ui/logo.webp" alt="بانانا">
+  <div class="bt-bottom">
+    <div class="bt-load"><div class="bt-track"><div class="bt-fill"></div><img class="bt-coin" src="cards/ui/coin.webp" alt=""></div><div class="bt-tip"><span class="bt-t">بنخلط الكروت…</span> <span class="bt-pct"></span></div></div>
+    <div class="bt-btns"></div>
+  </div>
+</div>
+<script type="module" src="src/app.js?v=62"></script>
 </body>
 </html>

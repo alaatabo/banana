@@ -180,7 +180,7 @@ function reveal(state, to, items, dur = REVEAL_MS) {
 }
 
 // ---------------------------------------------------------------- setup
-export function createGame({ mode, players, seed = Date.now(), rounds = DEFAULT_ROUNDS, beginner = false }) {
+export function createGame({ mode, players, seed = Date.now(), rounds = DEFAULT_ROUNDS, beginner = false, mods = null }) {
   if (!Array.isArray(rounds) || rounds.length < 1 || rounds.length > 7 || rounds.some((k) => !validKind(k))) rounds = DEFAULT_ROUNDS;
   if (mode === 'team' && players.length !== 4) fail('team mode needs 4 players');
   if (mode === 'solo' && (players.length < 3 || players.length > 4)) fail('solo mode needs 3-4 players');
@@ -191,7 +191,7 @@ export function createGame({ mode, players, seed = Date.now(), rounds = DEFAULT_
       id: pl.id, name: pl.name, av: pl.av || null, fr: pl.fr || null, bot: pl.bot || null, team: mode === 'team' ? i % 2 : i,
       slots: [], turnsPlayed: 0, skipNext: false, total: 0, roundScores: [], roundHands: [],
     })),
-    rounds: rounds.map((k) => kindOf(parseKind(k))), beginner: !!beginner, round: 0, tiebreak: 0, startIdx: -1, current: null,
+    rounds: rounds.map((k) => kindOf(parseKind(k))), beginner: !!beginner, mods: mods || {}, round: 0, tiebreak: 0, startIdx: -1, current: null,
     stack: [], pending: null, lastActivated: null, floorCmd: null, clock: 0,
     banana: null, finalQueue: null, teamFinisher: null, deckOut: false,
     over: false, winners: null,
@@ -199,7 +199,8 @@ export function createGame({ mode, players, seed = Date.now(), rounds = DEFAULT_
   let n = 0;
   for (const [name, count] of Object.entries(DECK_COUNTS[mode])) {
     if (beginner && BEGINNER_OUT.includes(name)) continue;
-    for (let k = 0; k < count; k++) state.cards['c' + ++n] = name;
+    const more = (mods && mods.extra && mods.extra[name]) || 0;
+    for (let k = 0; k < count + more; k++) state.cards['c' + ++n] = name;
   }
   state.totalCards = n;
   startRound(state);
@@ -601,7 +602,7 @@ const APPLY = {
     const f = findSlot(state, t.slotId);
     if (!f || !touchable(f.s)) return;
     takeFromDiscard(state, t.trigger);
-    f.s.freeze = { card: t.trigger, left: 3 };
+    f.s.freeze = { card: t.trigger, left: (state.mods && state.mods.freezeLeft) || 3 };
     emit(state, { type: 'freeze', to: 'all', slotId: f.s.id, owner: f.p.id, card: nameOf(state, t.trigger) });
     done(state, { name: 'freeze' });
   },

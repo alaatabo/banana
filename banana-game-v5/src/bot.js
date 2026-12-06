@@ -8,7 +8,7 @@
 //   medium — about once every 3 laps forgets one card
 //   easy   — forgets something almost every lap, and now and then mixes up
 //            two of its own cards
-import { CARD_DEFS, NUM_EFFECT, DECK_COUNTS, BEGINNER_OUT, viewFor, eventsFor } from './engine.js?v=61';
+import { CARD_DEFS, NUM_EFFECT, DECK_COUNTS, BEGINNER_OUT, viewFor, eventsFor } from './engine.js?v=62';
 
 const val = (name) => CARD_DEFS[name].value;
 const isCmd = (name) => CARD_DEFS[name].kind === 'cmd';
@@ -21,6 +21,7 @@ export const LEVELS = {
   easy: { forget: 0.6, mix: 0.15, catch: 0.9, gamble: 0.35, call: 8, guard: 0.6 },
   medium: { forget: 0.34, mix: 0, catch: 0.97, gamble: 0.2, call: 9, guard: 0.9 },
   hard: { forget: 0, mix: 0, catch: 1, gamble: 0.08, call: 10, guard: 1 },
+  boss: { forget: 0, mix: 0, catch: 1, gamble: 0.03, call: 11, guard: 1, unk: 1 },
 };
 
 export class Bot {

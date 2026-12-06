@@ -93,7 +93,12 @@ const MOODS = {
 // Card faces Mohammed designed himself (clean versions, no outside characters).
 export const IMAGE_CARDS = new Set(Object.keys(CARD_INFO));
 
+// The card set the player picked in the shop (only how cards look on his own phone).
+let SKIN = null;
+export function setCardSkin(sk) { SKIN = sk && sk.dir ? sk : null; }
+const skinned = (name) => SKIN && SKIN.has.includes(name);
 export function cardSVG(name) {
+  if (skinned(name)) return `<img class="card-svg card-img" src="${SKIN.dir}/${name}.webp" alt="" draggable="false">`;
   if (IMAGE_CARDS.has(name)) return `<img class="card-svg card-img" src="cards/${name}.webp" alt="" draggable="false">`;
   return drawnCard(name);
 }
@@ -122,7 +127,7 @@ function drawnCard(name) {
 }
 
 export function backSVG() {
-  return `<img class="card-svg card-img card-back" src="cards/back.webp" alt="" draggable="false">`;
+  return `<img class="card-svg card-img card-back" src="${skinned('back') ? SKIN.dir + '/back' : 'cards/back'}.webp" alt="" draggable="false">`;
 }
 
 export function drawnBack() {

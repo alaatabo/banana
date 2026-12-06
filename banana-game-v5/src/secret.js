@@ -8,7 +8,7 @@ const CODE = ['R', 'logo', 'L', 'R', 'L', 'logo'];
 const OWNER_TAPS = 7;
 const OWNER_PIN = '159753';
 
-import { giveTrial, ownerUnlock } from './profile.js?v=61';
+import { giveTrial, ownerUnlock } from './profile.js?v=62';
 
 let seq = [];
 let lastTap = 0;

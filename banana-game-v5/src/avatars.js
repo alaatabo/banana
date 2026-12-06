@@ -3,8 +3,8 @@
 export const CHARS = {
   girl: { name: 'البنت', price: 0, dances: ['girl', 'girl2'] },
   boy: { name: 'الولد', price: 0, dances: ['boy'] },
-  monkey: { name: 'القرد الروش', price: 1500, dances: ['monkey'] },
-  star: { name: 'الماجيكو', price: 5000, dances: ['star'], legend: true, wide: true },
+  monkey: { name: 'القرد الروش', price: 2000, dances: ['monkey'] },
+  star: { name: 'الماجيكو', price: 6000, dances: ['star'], legend: true, wide: true },
 };
 export const AVATAR_IDS = Object.keys(CHARS);
 export const BOT_AVATARS = ['bot0', 'bot1', 'bot2', 'bot3'];
@@ -76,7 +76,8 @@ export function nextBotAvatar(used = []) {
 // centred on its hole; k is its size compared with the picture.
 export const FRAMES = {
   fb: { name: 'إطار الموزة', price: 0, src: 'gifts/frame-banana.webp', k: 2.69 },
-  fm: { name: 'إطار القرد', price: 400, src: 'gifts/frame-monkey.webp', k: 1.99 },
+  fm: { name: 'إطار القرد', price: 800, src: 'gifts/frame-monkey.webp', k: 1.99 },
+  fvc: { name: 'Vice City', price: 1500, src: 'gifts/frame-vc.webp', k: 1.46, set: 'vc' },
 };
 export function frameHTML(fr) {
   const f = FRAMES[fr];

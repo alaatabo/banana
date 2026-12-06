@@ -1,19 +1,20 @@
-import { learnHTML, LEARN } from './learn.js?v=61';
-import { pickBotNames } from './bot.js?v=61';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=61';
-import { onSecretTap, unlockAll } from './secret.js?v=61';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=61';
-import { wakeDances, preloadDance } from './dance.js?v=61';
-import * as PF from './profile.js?v=61';
-import { Host } from './host.js?v=61';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC } from './cards.js?v=61';
-import { NUM_EFFECT } from './engine.js?v=61';
-import * as Net from './net.js?v=61';
-import { isLocalOnly } from './store.js?v=61';
-import * as FX from './fx.js?v=61';
+import { learnHTML, LEARN } from './learn.js?v=62';
+import { pickBotNames } from './bot.js?v=62';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=62';
+import { onSecretTap, unlockAll } from './secret.js?v=62';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=62';
+import { wakeDances, preloadDance } from './dance.js?v=62';
+import * as PF from './profile.js?v=62';
+import * as ST from './story.js?v=62';
+import { Host } from './host.js?v=62';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=62';
+import { NUM_EFFECT } from './engine.js?v=62';
+import * as Net from './net.js?v=62';
+import { isLocalOnly } from './store.js?v=62';
+import * as FX from './fx.js?v=62';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٣ ديسمبر ٢٠٢٦';
+const APP_DATE = '٦ ديسمبر ٢٠٢٦';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -805,7 +806,87 @@ function startBots() {
   host.subscribe('me', onUpdate);
 }
 
+// ------------------------------------------------------------ story mode
+function startStory(w, i) {
+  const { world, st, boss } = ST.stageInfo(w, i);
+  const names = pickBotNames(3, LS.get('lastBots') || []);
+  const players = [{ id: 'me', name: ui.name || 'أنا', av: myAvatar(), fr: myFrame() }];
+  st.bots.forEach((lv, k) => players.push({ id: 'b' + (k + 1), name: boss && k === st.bots.length - 1 ? world.boss.name : names[k], bot: lv, av: 'bot' + k }));
+  const mods = st.mods || world.mods || null, timed = st.timed ?? world.timed ?? false, turnSecs = st.turnSecs || world.turnSecs || 0;
+  const host = new Host({ mode: 'solo', players, timed, turnSecs, rounds: st.rounds, beginner: !!st.beginner, mods, botDelay: /fast/.test(location.search) ? 40 : 900 });
+  ui.story = { w, i }; ui.storyRes = null; ui.turnSecs = turnSecs || 0; ui.sheet = null;
+  ui.me = 'me';
+  ui.conn = { act: (a) => host.act('me', a), leave: () => host.destroy(), isHost: true, host, local: true };
+  ui.screen = 'game';
+  ui.view = null; ui.reveals = {}; ui.logs = []; ui.gameOver = null; ui.lastRoundEnd = null; resetUpdates();
+  host.subscribe('me', onUpdate);
+}
+function storyResult(won, m) {
+  const { w, i } = ui.story;
+  ui.storyRes = { ...ST.finishStage(w, i, { won, low5: m.low5 > 0, clean: !m.snapBad }), w, i };
+}
+const starRow = (n, cls = '') => `<span class="st-stars ${cls}">${[1, 2, 3].map((k) => `<i class="${k <= n ? 'on' : ''}">★</i>`).join('')}</span>`;
+function storyOverHTML() {
+  const r = ui.storyRes, { world, boss, title } = ST.stageInfo(r.w, r.i);
+  const nextOk = r.won && r.w !== 'k' && (r.i < world.stages.length - 1 ? true : r.w + 1 < ST.WORLDS.length && !ST.worldLock(r.w + 1));
+  const lines = [];
+  if (r.coins) lines.push(`<div class="pr-pay">${COIN}+${fmtN(r.coins)}</div>`);
+  if (r.piece) lines.push(`<div class="pr-gift">🗺️ لقيت قطعة من الخريطة! (${fmtN(ST.WORLDS.filter((_, k) => ST.hasPiece(k)).length)} من ٥)</div>`);
+  if (r.gift) lines.push(`<div class="pr-gift">🎁 هدية العالم: <b>${esc(PF.itemById(r.gift).name)}</b></div>`);
+  if (ST.secretOpen() && r.piece && ST.WORLDS.every((_, k) => ST.hasPiece(k))) lines.push('<div class="pr-gift">🔓 الخريطة كملت! المرحلة السرية اتفتحت</div>');
+  if (r.secret) lines.push('<div class="pr-gift">👑 كسبت ملك الغابة الحقيقي!</div>');
+  if (r.allStars) lines.push(`<div class="pr-gift">🌟 جمعت كل النجوم! +${fmtN(ST.ALL_STARS_COINS)}</div>`);
+  const talk = boss ? `<div class="st-talk"><b>${esc(world.boss.name)}:</b> ${esc(r.won ? world.boss.bye : 'هاهاها! ارجع اتمرّن وتعالى تاني.')}</div>` : '';
+  return boardWrap(r.won ? 'عدّيت المرحلة!' : 'المرحلة غلبتك', `
+    <div class="st-res"><div class="st-res-t">${esc(title)}</div>${starRow(r.stars, 'big')}
+    <ul class="st-why"><li class="${r.won ? 'ok' : ''}">★ تكسب الماتش</li><li class="${r.stars >= 2 || (r.won && r.stars > 1) ? 'ok' : ''}">★ جولة مجموعك فيها ٥ أو أقل</li><li class="${r.won && r.stars === 3 ? 'ok' : ''}">★ من غير ولا تبصيرة غلط</li></ul>
+    ${talk}${lines.join('')}</div>
+    <div class="row">
+      ${nextOk ? '<button class="plank gold" data-ui="story-next">اللي بعدها</button>' : ''}
+      <button class="plank ${nextOk ? 'cream' : 'gold'}" data-ui="story-again">${r.won ? 'عيدها' : 'جرّب تاني'}</button>
+    </div>
+    <button class="plank cream" data-ui="story-map">الخريطة</button>`);
+}
+function storyStageSheet() {
+  const { w, i } = ui.stagePick, { world, st, boss, title } = ST.stageInfo(w, i);
+  const lv = { easy: 'سهل', medium: 'متوسط', hard: 'صعب', boss: 'بوس' };
+  const have = w === 'k' ? ST.starsOf('k', 0) : ST.starsOf(w, i);
+  return woodSheet(esc(title), `<div class="parch st-sheet">
+    ${boss ? `<div class="st-boss">${avatarInner('bot' + (st.bots.length - 1))}<div><b>${esc(world.boss.name)}</b><p>«${esc(world.boss.hi)}»</p></div></div>` : ''}
+    <p class="st-twist">${esc(world.twist)}</p>
+    <div class="st-facts"><span>الروبوتات: ${st.bots.map((b) => lv[b]).join('، ')}</span><span>الجولات: ${st.rounds.map(kindLabel).join(' · ')}</span>${(st.timed ?? world.timed) ? `<span>الدور ${fmtN(st.turnSecs || world.turnSecs || 15)} ثانية</span>` : ''}${st.beginner ? '<span>كروت المبتدئين</span>' : ''}</div>
+    ${starRow(have)}<p class="wb-hint">★ اكسب · ★ جولة بـ٥ أو أقل · ★ من غير تبصيرة غلط</p></div>
+    <div class="row"><button class="plank gold" data-ui="story-go">${boss ? 'واجهه!' : 'يلا'}</button><button class="plank cream" data-close="1">رجوع</button></div>`);
+}
+function renderStory() {
+  const total = ST.totalStars();
+  const worlds = ST.WORLDS.map((W, w) => {
+    const lock = ST.worldLock(w);
+    const stones = W.stages.map((_, i) => {
+      const open = ST.stageOpen(w, i), n = ST.starsOf(w, i), boss = i === W.stages.length - 1;
+      return `<button class="st-stone ${open ? '' : 'lock'} ${boss ? 'boss' : ''} ${n ? 'done' : ''}" ${open ? `data-stg="${w}|${i}"` : 'disabled'} style="--k:${i}"><b>${boss ? '☠' : fmtN(i + 1)}</b>${starRow(n)}</button>`;
+    }).join('');
+    return `<section class="st-world ${lock ? 'lock' : ''}" style="background-image:url('${tableSrc(W.table)}')">
+      <div class="st-head"><b>${esc(W.name)}</b><span>${fmtN(ST.worldStars(w))}/${fmtN(W.stages.length * 3)} ★</span>${ST.hasPiece(w) ? '<i class="st-piece" title="قطعة الخريطة">🗺️</i>' : ''}</div>
+      <p class="st-tw">${esc(W.twist)}</p>
+      ${lock ? `<div class="st-lock">🔒 ${esc(lock)}</div>` : `<div class="st-path">${stones}</div>`}
+    </section>`;
+  }).join('');
+  const sOpen = ST.secretOpen();
+  const secret = `<section class="st-world secret ${sOpen ? '' : 'lock'}" style="background-image:url('${tableSrc(ST.SECRET.table)}')">
+    <div class="st-head"><b>${sOpen ? esc(ST.SECRET.name) : '؟؟؟'}</b><span>${[0, 1, 2, 3, 4].map((k) => (ST.hasPiece(k) ? '🗺️' : '▫️')).join('')}</span></div>
+    ${sOpen ? `<div class="st-path"><button class="st-stone boss ${ST.secretDone() ? 'done' : ''}" data-stg="k|0"><b>👑</b>${starRow(ST.starsOf('k', 0))}</button></div>` : '<div class="st-lock">🔒 اجمع قطع الخريطة الخمسة من البوسات</div>'}
+  </section>`;
+  $app.innerHTML = screen(`
+    <div class="pf-bar">${backBtn('home')}${coinPill()}</div>
+    <div class="store-title"><span>رحلة الموزة</span></div>
+    <div class="st-total">${starRow(3)} <b>${fmtN(total)} / ${fmtN(ST.STARS_TOTAL)}</b></div>
+    ${worlds}${secret}
+    ${ui.sheet === 'stage' ? storyStageSheet() : inviteSheet()}`);
+}
+
 function leaveGame() {
+  ui.story = null; ui.storyRes = null; ui.turnSecs = 0;
   if (ui.statusRoom) { ui.statusRoom = null; PF.setStatus(true, null); }
   const c = ui.conn;
   ui.conn = null;
@@ -818,13 +899,46 @@ function render() {
   const sc = $app.querySelector('.screen');
   const keep = sc && ui._lastScreen === ui.screen ? sc.scrollTop : 0;
   ui._lastScreen = ui.screen;
+  setCardSkin(PF.CARD_SKINS[PF.myCardSkin()]);
   renderScreen();
   if (keep) { const n = $app.querySelector('.screen'); if (n) n.scrollTop = keep; }
   wakeDances($app);
 }
+// Promotion: the new rank's animal jumps in with its sound.
+function showPromo() {
+  const E = ui.promoPending;
+  ui.promoPending = null;
+  if (!E) return;
+  const parts = [];
+  if (E.rankUp >= 0) {
+    const R = PF.RANKS[E.rankUp], old = PF.RANKS[E.rankUp - 1];
+    parts.push(`<div class="pr-anim"><span class="pr-old">${old ? rankBadge(E.rankUp - 1, 1) : ''}</span><span class="pr-new">${rankBadge(E.rankUp, 1, true)}</span></div>
+      <div class="pr-t">اترقّيت لـ<br><b>${esc(R.name)}</b></div><div class="pr-pay">${COIN}+${fmtN(PF.rankPay(E.rankUp) + PF.levelPay(E.rankUp))}</div>`);
+    setTimeout(() => sfx(R.snd), 500);
+  }
+  for (const g of E.gifts) { const it = PF.itemById(g); parts.push(`<div class="pr-gift">🎁 هدية الرتبة: <b>${esc(it.name)}</b></div>`); }
+  for (const t of E.newTitles) parts.push(`<div class="pr-gift">🏅 لقب جديد: <b>${esc(t)}</b> — البسه من البروفايل</div>`);
+  if (!parts.length) return;
+  const d = document.createElement('div');
+  d.className = 'promo';
+  d.innerHTML = `<div class="pr-rays"></div><div class="woodboard pop pr-board"><div class="wb-body">${parts.join('')}<button class="plank gold">يلا!</button></div></div>`;
+  d.addEventListener('click', () => { d.classList.add('out'); setTimeout(() => d.remove(), 300); });
+  document.body.appendChild(d);
+  if (E.rankUp < 0) sfx('gift');
+}
+// A rank's badge: its animal in a stone ring, with the five levels as little bananas.
+function rankBadge(r, sub, big) {
+  const R = PF.RANKS[r] || PF.RANKS[0];
+  return `<span class="rk-badge r${r} ${big ? 'big' : ''}" title="${esc(R.name)}"><i class="rk-an">${R.an}</i>${R.crown ? '<i class="rk-crown">👑</i>' : ''}${sub ? `<i class="rk-subs">${[1, 2, 3, 4, 5].map((n) => `<b class="${n <= sub ? 'on' : ''}"></b>`).join('')}</i>` : ''}</span>`;
+}
+const rankOfLvl = (lvl) => { const l = Math.max(1, Math.min(PF.MAX_LVL, lvl || 1)); return { r: Math.floor((l - 1) / 5), sub: ((l - 1) % 5) + 1 }; };
+const lvlLabel = (lvl) => { const k = rankOfLvl(lvl); return PF.rankLabel({ name: PF.RANKS[k.r].name, sub: k.sub }); };
 function renderScreen() {
+  if (ui.promoPending && !ui.danceUntil) setTimeout(showPromo, 300);
   if (ui.screen === 'home') return renderHome();
   if (ui.screen === 'profile') return renderProfile();
+  if (ui.screen === 'store') return renderStore();
+  if (ui.screen === 'story') return renderStory();
   if (ui.screen === 'friends') return renderFriends();
   if (ui.screen === 'bots') return renderBotSetup();
   if (ui.screen === 'online') return renderOnline();
@@ -954,25 +1068,34 @@ function missionsSheet() {
   return woodSheet('مهام النهارده', `<div class="parch ms-list">${rows}<p class="wb-hint">${M.rerolled ? 'المهام بتتغير كل يوم الساعة ١٢ بالليل.' : 'تقدر تغيّر مهمة واحدة ببلاش ↻'}</p></div><button class="plank cream" data-close="1">تمام</button>`);
 }
 
-const itemWorn = (it) => (it.kind === 'char' ? myAvatar() === it.id : it.kind === 'frame' ? myFrame() === it.id : myTable() === it.id);
-function shopPreview(it) {
+const itemWorn = (it) => ({ char: myAvatar(), frame: myFrame(), table: myTable(), cards: PF.myCardSkin(), base: PF.myBase() }[it.kind] === it.id);
+function shopPreview(it, big) {
   if (it.kind === 'char') return `<div class="avatar shop-av">${avatarInner(it.id)}</div>`;
   if (it.kind === 'frame') return `<div class="avatar framed shop-av fr">${avatarInner(myAvatar())}${frameHTML(it.id)}</div>`;
+  if (it.kind === 'cards') return `<span class="shop-cards">${it.dir ? ['n0', 'n5', 'n7'].map((n) => `<img src="${it.dir}/${n}.webp" alt="" draggable="false">`).join('') : ['n0', 'n5', 'n7'].map((n) => `<img src="cards/${n}.webp" alt="" draggable="false">`).join('')}</span>`;
+  if (it.kind === 'base') return `<span class="shop-base b-${it.id}"><i></i><img src="${PF.CARD_SKINS[PF.myCardSkin()].dir || 'cards'}/n7.webp" alt="" draggable="false"></span>`;
+  if (it.kind === 'pack') return `<span class="shop-pack ${big ? 'big' : ''}">${it.items.map((x) => `<span class="pk-one">${shopPreview(PF.itemById(x))}</span>`).join('')}</span>`;
   return `<span class="shop-tb" style="background-image:url('${it.src}')"></span>`;
 }
 function shopItemHTML(it) {
-  const own = PF.owns(it.id), worn = own && itemWorn(it);
-  const st = worn ? 'لابسه ✓' : own ? (PF.isTrial(it.id) ? 'هدية ٢٤ ساعة' : 'معاك') : `${COIN}${fmtN(it.price)}`;
-  return `<button class="shop-it ${worn ? 'on' : ''} ${own ? 'own' : ''} ${it.kind === 'char' && isLegend(it.id) ? 'legend-it' : ''}" data-shop="${it.id}">${it.kind === 'char' && isLegend(it.id) ? '<span class="lg-tag">أسطوري</span>' : ''}${shopPreview(it)}<b>${esc(it.name)}</b><span class="pr">${st}</span></button>`;
+  const own = PF.owns(it.id), worn = own && it.kind !== 'pack' && itemWorn(it);
+  const cost = PF.priceOf(it);
+  const st = it.kind === 'pack' ? (own ? 'معاك كلها ✓' : `${COIN}${fmtN(cost)}`) : worn ? 'لابسه ✓' : own ? (PF.isTrial(it.id) ? 'هدية ٢٤ ساعة' : 'معاك') : `${COIN}${fmtN(it.price)}`;
+  const tag = it.kind === 'char' && isLegend(it.id) ? '<span class="lg-tag">أسطوري</span>' : it.soon ? '<span class="lg-tag soon">لسه بتكمل</span>' : it.kind === 'pack' && !own ? `<span class="lg-tag save">وفّر ${fmtN(it.full - it.price)}</span>` : '';
+  const was = it.kind === 'pack' && !own ? `<s class="was">${fmtN(it.full)}</s>` : '';
+  return `<button class="shop-it k-${it.kind} ${worn ? 'on' : ''} ${own ? 'own' : ''} ${it.kind === 'char' && isLegend(it.id) ? 'legend-it' : ''}" data-shop="${it.id}">${tag}${shopPreview(it)}<b>${esc(it.name)}</b>${was}<span class="pr">${st}</span></button>`;
 }
 function shopTap(id) {
   const it = PF.itemById(id);
   if (!it) return;
   if (PF.owns(id)) {
+    if (it.kind === 'pack') return;
     if (it.kind === 'frame' && myFrame() === id) PF.equip('frame', null);
+    else if (it.kind === 'cards' && PF.myCardSkin() === id) PF.equip('cards', null);
+    else if (it.kind === 'base' && PF.myBase() === id) PF.equip('base', null);
     else if (it.kind === 'table' && myTable() === id) PF.equip('table', null);
     else PF.equip(it.kind, id);
-    if (it.kind === 'table' && !/^gt/.test(myTable())) LS.set('table', 'default');
+    if (it.kind === 'table' && !isShopTable(myTable())) LS.set('table', 'default');
     return render();
   }
   ui.buyId = id; ui.sheet = 'buy'; render();
@@ -980,15 +1103,38 @@ function shopTap(id) {
 function buySheet() {
   const it = PF.itemById(ui.buyId), P = PF.prof();
   if (!it) return '';
-  const short = it.price - P.coins;
-  return woodSheet('المحل', `<div class="parch gift-body">${shopPreview(it)}<p class="gift-title">${esc(it.name)}</p><p>${COIN} <b>${fmtN(it.price)}</b> موزة</p>
+  const cost = PF.priceOf(it), short = cost - P.coins;
+  const pk = it.kind === 'pack' ? `<p class="pk-note">فيها: ${it.items.map((x) => esc(KIND_NAME[PF.itemById(x).kind])).join('، ')}.<br>لو اشتريتهم لوحدهم بـ ${fmtN(it.full)}${cost < it.price ? '، وخصمنا تمن اللي معاك' : ''}.</p>` : '';
+  return woodSheet('المتجر', `<div class="parch gift-body">${shopPreview(it, true)}<p class="gift-title">${esc(it.kind === 'pack' ? 'باكة ' + it.name : it.name)}</p>${pk}<p>${COIN} <b>${fmtN(cost)}</b> موزة</p>
     ${short > 0 ? `<p>محتاج <b>${fmtN(short)}</b> موزة كمان. العب ماتشات وخلّص المهام عشان تجمعهم.</p>` : ''}</div>
     <div class="row">${short > 0 ? '' : '<button class="plank gold" data-ui="buy-yes">اشتري</button>'}<button class="plank cream" data-close="1">رجوع</button></div>`);
 }
 
+const PF_TABS = [['cards', 'الكروت'], ['frame', 'الإطارات'], ['char', 'الشخصيات'], ['table', 'الترابيزات'], ['base', 'قواعد الكروت'], ['pack', 'الباكات']];
+const KIND_NAME = { char: 'شخصية', frame: 'إطار', table: 'ترابيزة', cards: 'كروت', base: 'قاعدة كروت', pack: 'باكة' };
+function ranksSheet() {
+  const L = PF.level();
+  const rows = PF.RANKS.map((R, r) => `<div class="rk-row ${r === L.r ? 'now' : r < L.r ? 'done' : 'lock'}">${rankBadge(r, r < L.r ? 5 : r === L.r ? L.sub : 0)}<div class="rk-t"><b>${esc(R.name)}</b><small>${fmtN(R.xp)} خبرة لكل مستوى${R.gift ? ` · هدية: ${esc(PF.itemById(R.gift).name)}` : ''}${R.crown ? ' · تاج 👑' : ''}</small></div>${r < L.r ? '<span class="ms-ok">✓</span>' : r === L.r ? '<span class="rk-you">إنت هنا</span>' : ''}</div>`).join('');
+  return woodSheet('رتب الغابة', `<div class="parch ms-list">${rows}<p class="wb-hint">كل رتبة ٥ مستويات. كل ما تعلى، المستوى بياخد خبرة أكتر وبيديك موز أكتر.</p></div><button class="plank cream" data-close="1">تمام</button>`);
+}
+function titlesSheet() {
+  const cur = PF.prof().title;
+  const rows = PF.TITLES.map((t) => { const n = PF.titleCount(t), got = n >= t.goal; return `<div class="ms-row ${got ? '' : 'lock'}"><div class="ms-t"><b>${got ? '🏅 ' : ''}${esc(t.name)}</b><small>${esc(t.how)}</small>${got ? '' : `<div class="xpbar"><i style="width:${(n / t.goal) * 100}%"></i></div><small>${fmtN(n)} من ${fmtN(t.goal)}</small>`}</div>${got ? (cur === t.id ? '<button class="mini-btn gold" data-ttl="">لابسه ✓</button>' : `<button class="mini-btn" data-ttl="${t.id}">البسه</button>`) : ''}</div>`; }).join('');
+  return woodSheet('الألقاب', `<div class="parch ms-list">${rows}<p class="wb-hint">اللقب بيظهر تحت اسمك عند أصحابك.</p></div><button class="plank cream" data-close="1">تمام</button>`);
+}
+function renderStore() {
+  const tab = ui.stab || 'pack';
+  const items = PF.SHOP.filter((x) => x.kind === tab);
+  $app.innerHTML = screen(`
+    <div class="pf-bar">${backBtn('home')}${coinPill()}</div>
+    <div class="store-title"><span>المتجر</span></div>
+    <div class="st-tabs">${PF_TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-stab="${k}">${n}</button>`).join('')}</div>
+    <div class="shop-grid ${tab}">${items.map(shopItemHTML).join('')}</div>
+    ${ui.sheet === 'buy' ? buySheet() : inviteSheet()}`);
+}
 function renderProfile() {
   const P = PF.prof(), L = PF.level(), au = PF.auth, tab = ui.ptab || 'char';
-  const items = PF.SHOP.filter((x) => x.kind === tab);
+  const items = PF.SHOP.filter((x) => x.kind === tab && PF.owns(x.id));
   const acc = au.user
     ? `<div class="pf-acc"><span>✓ متسجّل بجوجل</span><button class="mini-btn" data-ui="signout">خروج</button></div>${P.code ? `<div class="pf-code">كود الصداقة <b dir="ltr">${P.code}</b></div>` : ''}`
     : `<button class="plank gold g-btn" data-ui="signin" ${au.busy ? 'disabled' : ''}>${GICON}<span>سجّل بجوجل</span></button><p class="pf-note">عشان موزك وتقدمك يتحفظوا، وتضيف أصحاب.</p>`;
@@ -998,14 +1144,17 @@ function renderProfile() {
       <div class="pf-stage ${isLegend(myAvatar()) ? 'legend-stage' : ''}">${isLegend(myAvatar()) ? LEGEND_FX(10) : ''}${dancerHTML(myAvatar(), 'big')}${isLegend(myAvatar()) ? '<img class="lg-crowd mini" src="cards/ui/crowd.webp" alt="" aria-hidden="true">' : ''}</div>
       <div class="pf-info">
         <div class="field"><span class="ribbon wdy">اسمك</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك"></div>
-        <div class="pf-lvl"><span class="lv">مستوى ${fmtN(L.lvl)}</span><div class="xpbar"><i style="width:${(L.into / L.need) * 100}%"></i></div><small>${fmtN(L.into)} / ${fmtN(L.need)} نقطة خبرة</small></div>
+        <div class="pf-lvl">${rankBadge(L.r, L.sub)}<div class="pf-rk"><span class="lv">${esc(PF.rankLabel(L))}</span>${PF.myTitle() ? `<span class="pf-title">${esc(PF.myTitle())}</span>` : ''}<div class="xpbar"><i style="width:${(L.into / L.need) * 100}%"></i></div><small>${L.max ? 'وصلت لآخر رتبة!' : `${fmtN(L.into)} / ${fmtN(L.need)} نقطة خبرة`}</small></div></div>
+        <div class="pf-row2">${P.streak && P.streak.n >= 2 ? `<span class="streak">🔥 ${fmtN(P.streak.n)} ورا بعض</span>` : ''}<button class="mini-btn" data-sheet="ranks">الرتب</button><button class="mini-btn" data-sheet="titles">الألقاب</button></div>
         <div class="pf-stats"><div><b>${fmtN(P.stats.matches)}</b><span>ماتش</span></div><div><b>${fmtN(P.stats.wins)}</b><span>فوز</span></div><div><b>${fmtN(P.stats.rounds)}</b><span>جولة كسبتها</span></div><div><b>${fmtN(P.stats.bananas)}</b><span>بنانا ناجحة</span></div></div>
         ${acc}${au.error ? `<p class="err">${esc(au.error)}</p>` : ''}
       </div>
     </div>
-    <div class="seg pf-tabs">${[['char', 'الشخصيات'], ['frame', 'الإطارات'], ['table', 'الترابيزات']].map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
+    <h3 class="pf-h">حاجاتك</h3>
+    <div class="seg pf-tabs five">${PF_TABS.filter(([k]) => k !== 'pack').map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
     <div class="shop-grid ${tab}">${items.map(shopItemHTML).join('')}</div>
-    ${ui.sheet === 'buy' ? buySheet() : inviteSheet()}`);
+    <button class="plank gold" data-go="store">روح المتجر</button>
+    ${ui.sheet === 'buy' ? buySheet() : ui.sheet === 'ranks' ? ranksSheet() : ui.sheet === 'titles' ? titlesSheet() : inviteSheet()}`);
 }
 
 function lastSeen(at) {
@@ -1025,7 +1174,7 @@ function friendsHTML(inLobby) {
   const rows = F.map((f) => {
     const sent = ui.invited && ui.invited[f.uid] && Date.now() - ui.invited[f.uid] < 60e3;
     const btn = inLobby ? (f.on ? `<button class="mini-btn gold" data-inv="${f.uid}" ${sent ? 'disabled' : ''}>${sent ? 'اتبعتت ✓' : 'اعزمه'}</button>` : '') : `<button class="mini-btn x" data-fx="${f.uid}" aria-label="شيل ${esc(f.name)} من أصحابك">✕</button>`;
-    return `<div class="fr-row">${avatarHTML('f' + f.uid, { small: true }, f.av, f.fr)}<div class="fr-n"><b>${esc(f.name)}</b><small><i class="dot ${f.on ? 'on' : ''}"></i>${f.on ? (f.room ? 'في أوضة دلوقتي' : 'أونلاين') : lastSeen(f.at)} · مستوى ${fmtN(f.lvl || 1)}</small></div>${btn}</div>`;
+    return `<div class="fr-row">${avatarHTML('f' + f.uid, { small: true }, f.av, f.fr)}<div class="fr-n"><b>${esc(f.name)}</b><small><i class="dot ${f.on ? 'on' : ''}"></i>${f.on ? (f.room ? 'في أوضة دلوقتي' : 'أونلاين') : lastSeen(f.at)} · ${esc(lvlLabel(f.lvl))}${f.title ? ` · ${esc(f.title)}` : ''}</small></div>${btn}</div>`;
   }).join('');
   const rec = Object.entries(P.recent || {}).filter(([id]) => !ids.has(id)).sort((a, b) => b[1].at - a[1].at).slice(0, 6)
     .map(([id, r]) => `<div class="fr-row">${avatarHTML('r' + id, { small: true }, r.av)}<div class="fr-n"><b>${esc(r.name)}</b><small>لعبت معاه</small></div><button class="mini-btn" data-fd="${id}">ضيفه</button></div>`).join('');
@@ -1041,7 +1190,7 @@ function renderFriends() {
 }
 
 // What I did in this match, for bananas and missions.
-const newMx = () => ({ roundsWon: 0, bananaWin: 0, cmds: 0, snapOk: 0, snapBad: 0, peekOther: 0, n1520: 0, swaps: 0, guardOk: 0, copies: 0, low5: 0, zero: 0, emptied: 0, blindWin: 0, banana: false, kind: '', done: false });
+const newMx = () => ({ roundsWon: 0, bananaWin: 0, cmds: 0, snapOk: 0, snapBad: 0, peekOther: 0, n1520: 0, swaps: 0, guardOk: 0, copies: 0, low5: 0, zero: 0, emptied: 0, blindWin: 0, tornados: 0, banana: false, kind: '', done: false });
 function countMatch(e) {
   const me = ui.me;
   if (!me) return;
@@ -1053,7 +1202,7 @@ function countMatch(e) {
   const m = ui.mx;
   if (!m || m.done) return;
   switch (e.type) {
-    case 'effect': if (e.pid === me) { if (CARD_INFO[e.card] && CARD_INFO[e.card].tier === 'cmd') m.cmds++; if (e.card === 'n15' || e.card === 'n20') m.n1520++; } break;
+    case 'effect': if (e.pid === me) { if (CARD_INFO[e.card] && CARD_INFO[e.card].tier === 'cmd') m.cmds++; if (e.card === 'n15' || e.card === 'n20') m.n1520++; if (e.card === 'tornado') m.tornados++; } break;
     case 'peeked': if (e.pid === me && e.owner !== me) m.peekOther++; break;
     case 'snap': if (e.pid === me) { if (e.ok) m.snapOk++; else m.snapBad++; } break;
     case 'swapped': if (e.pa === me) m.swaps++; break;
@@ -1075,7 +1224,9 @@ function countMatch(e) {
     case 'gameOver': {
       m.done = true;
       const won = (e.winners || []).includes(me), online = !(ui.conn && ui.conn.local), team = !!(ui.view && ui.view.mode === 'team');
-      ui.earned = PF.awardMatch({ ...m, matches: 1, won, online, teamMatch: team ? 1 : 0, winOnline: won && online ? 1 : 0, cleanWin: won && !m.snapBad ? 1 : 0 });
+      ui.earned = PF.awardMatch({ ...m, matches: 1, won, online, teamMatch: team ? 1 : 0, winOnline: won && online ? 1 : 0, cleanWin: won && !m.snapBad ? 1 : 0, story: !!ui.story, xpBonus: ui.story ? 40 : 0 });
+      if (ui.story) storyResult(won, m);
+      if (ui.earned.rankUp >= 0 || ui.earned.newTitles.length || ui.earned.gifts.length) ui.promoPending = ui.earned;
       ui.danceUntil = Date.now() + 7000; ui.cheered = false;
       setTimeout(() => { if (ui.danceUntil && Date.now() >= ui.danceUntil - 60) { ui.danceUntil = 0; render(); } }, 7050);
       break;
@@ -1096,7 +1247,7 @@ function danceHTML(winners) {
   const conf = Array.from({ length: 26 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${((i * 0.23) % 2.4).toFixed(2)}s;background:${['#ffd84d', '#ff4f8b', '#2aa2b1', '#7fe3a0', '#fff3cf'][i % 5]}"></i>`).join('');
   if (!ui.danceSrc) ui.danceSrc = {};
   const dz = ws.map((p) => `<div class="dance-one">${ui.danceSrc[p.id] || (ui.danceSrc[p.id] = dancerHTML(p.av || 'boy', 'big', true))}<b>${esc(p.id === ui.me ? 'إنت' : p.name)}</b></div>`).join('');
-  const earn = E ? `<div class="earn">${COIN}<b>+${fmtN(E.coins)}</b>${E.ups ? `<span>مستوى جديد! +${fmtN(E.levelCoins)}</span>` : ''}${E.done.length ? `<span>خلّصت مهمة: ${esc(PF.missionText(E.done[0]))}</span>` : ''}${E.capped ? '<span>خلص موز الروبوتات النهارده، العب أونلاين</span>' : ''}</div>` : '';
+  const earn = E ? `<div class="earn">${COIN}<b>+${fmtN(E.coins + E.levelCoins)}</b>${E.streak >= 3 ? `<span class="streak-l">🔥 ${fmtN(E.streak)} ماتشات ورا بعض! +${fmtN(E.streakBonus)}</span>` : ''}${E.ups && E.rankUp < 0 ? `<span>مستوى جديد: ${esc(PF.rankLabel(E.level))}</span>` : ''}${E.done.length ? `<span>خلّصت مهمة: ${esc(PF.missionText(E.done[0]))}</span>` : ''}${E.capped ? '<span>خلص موز الروبوتات النهارده، العب أونلاين</span>' : ''}</div>` : '';
   const lg = legend ? `${LEGEND_FX(18)}<img class="lg-crowd" src="cards/ui/crowd.webp" alt="" aria-hidden="true">` : '';
   const title = legend ? `<div class="dance-title legend-title">الماجيكو كسب!</div>` : `<div class="dance-title">${iWon ? 'كسبت!' : 'بطل البنانا'}</div>`;
   return `<div class="dance-bg ${legend ? 'legend-show' : ''}" data-ui="skip-dance">${lg}<div class="confetti" aria-hidden="true">${conf}</div>${title}<div class="dance-row">${dz}</div>${earn}<p class="dance-skip">دوس في أي حتة تكمّل</p></div>`;
@@ -1108,10 +1259,10 @@ function renderHome() {
   $app.innerHTML = screen(`
     <img class="logo" data-mk="logo" src="cards/ui/logo.webp" alt="بانانا" draggable="false">
     <div class="spacer"></div>
-    <div class="me-row"><button class="avatar pick-av ${myFrame() ? 'framed' : ''}" data-go="profile" aria-label="البروفايل بتاعك">${avatarInner(myAvatar())}${frameHTML(myFrame())}</button>
-    <div class="field" style="flex:1"><span class="ribbon wdy">اسمك في اللعبة</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك"></div></div>${homeSheet()}
-    ${PF.auth.user ? '' : `<button class="plank gold g-btn g-home" data-ui="signin" ${PF.auth.busy ? 'disabled' : ''}>${GICON}<span>سجّل دخول بجوجل</span></button>${PF.auth.error ? `<p class="err">${esc(PF.auth.error)}</p>` : ''}`}
-    <div class="home-row"><button class="plank mini-pl" data-sheet="missions">المهام${PF.missionsReady() ? `<i class="badge">${PF.missionsReady()}</i>` : ''}</button><button class="plank mini-pl" data-go="friends">الأصحاب${PF.friends.invites.length ? `<i class="badge">${PF.friends.invites.length}</i>` : ''}</button></div>
+    <div class="me-row"><div class="me-av"><button class="avatar pick-av ${myFrame() ? 'framed' : ''}" data-go="profile" aria-label="البروفايل بتاعك">${avatarInner(myAvatar())}${frameHTML(myFrame())}</button>${PF.prof().streak && PF.prof().streak.n >= 2 ? `<span class="me-fire">🔥${fmtN(PF.prof().streak.n)}</span>` : ''}</div>
+    <div class="field" style="flex:1"><span class="ribbon wdy">اسمك في اللعبة</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك">${(() => { const L = PF.level(); return `<button class="me-rk" data-go="profile">${rankBadge(L.r)}<b>${esc(PF.rankLabel(L))}</b>${PF.myTitle() ? `<small>${esc(PF.myTitle())}</small>` : ''}</button>`; })()}</div></div>${homeSheet()}
+    <div class="home-row"><button class="plank mini-pl" data-sheet="missions">المهام${PF.missionsReady() ? `<i class="badge">${PF.missionsReady()}</i>` : ''}</button><button class="plank mini-pl" data-go="store">المتجر</button><button class="plank mini-pl" data-go="friends">الأصحاب${PF.friends.invites.length ? `<i class="badge">${PF.friends.invites.length}</i>` : ''}</button></div>
+    <button class="plank gold st-home" data-go="story">رحلة الموزة 🗺️</button>
     <button class="plank wood" data-go="online">العب مع صحابك</button>
     <button class="plank cheese" data-go="bots">العب ضد الروبوتات</button>
     <button class="plank cream ${LS.get('learned') ? '' : 'pulse'}" data-go="rules">${LS.get('learned') ? 'ازاي ألعب؟' : 'أول مرة؟ اتعلم تلعب 🍌'}</button>
@@ -1360,11 +1511,12 @@ function myTable() {
   const g = PF.myTableGift(); if (g) return g;
   const t = LS.get('table'); return TABLES.some((x) => x[0] === t) ? t : 'default';
 }
-const tableSrc = (id) => (/^gt\d$/.test(id) ? `gifts/table${id.slice(2)}.webp` : `cards/tables/${id}.webp`);
+const isShopTable = (id) => { const it = PF.itemById(id); return !!(it && it.kind === 'table'); };
+const tableSrc = (id) => (isShopTable(id) ? PF.itemById(id).src : `cards/tables/${id}.webp`);
 function tableSheet() {
   const cur = myTable();
   return `<div class="sheet-bg" data-close="1"><div class="sheet"><h2>لون الترابيزة</h2><p>اختار اللون اللي يريحك — تقدر تغيّره في أي وقت.</p>
-    <div class="tb-grid">${TABLES.concat(PF.TABLE_GIFTS.filter((g) => PF.owns(g.id)).map((g) => [g.id, 'من المحل'])).map(([id, nm]) => `<button class="tb-opt ${id === cur ? 'on' : ''}" data-tb="${id}"><span style="background-image:url('${tableSrc(id)}')"></span><b>${nm}</b></button>`).join('')}</div>
+    <div class="tb-grid">${TABLES.concat(PF.TABLE_GIFTS.filter((g) => PF.owns(g.id)).map((g) => [g.id, g.name || 'من المحل'])).map(([id, nm]) => `<button class="tb-opt ${id === cur ? 'on' : ''}" data-tb="${id}"><span style="background-image:url('${tableSrc(id)}')"></span><b>${nm}</b></button>`).join('')}</div>
     <button class="plank cream" data-close="1" style="width:100%;margin-top:12px">رجوع</button></div></div>`;
 }
 const PROPS = `<svg class="prop" style="left:22%;top:63%;transform:rotate(-14deg)" width="96" height="62" viewBox="0 0 110 70" aria-hidden="true"><path d="M8 40 C 20 62, 70 66, 100 34 C 104 30, 100 26, 96 28 C 70 48, 36 48, 16 32 C 10 28, 4 34, 8 40 Z" fill="#ffd84d" stroke="#2a1608" stroke-width="4" stroke-linejoin="round"/><path d="M14 22 C 26 44, 72 46, 98 16 C 102 12, 98 8, 94 10 C 70 30, 38 30, 20 14 C 14 10, 10 16, 14 22 Z" fill="#ffe680" stroke="#2a1608" stroke-width="4" stroke-linejoin="round"/><path d="M94 10 l8 -6 M96 28 l8 -4" stroke="#6d4c1d" stroke-width="5" stroke-linecap="round"/></svg>
@@ -1395,7 +1547,7 @@ function renderGame() {
     if (fromFloor) heldFloor = el; else heldDeck = el;
   }
 
-  $app.innerHTML = `<div class="game" style="background-image:url('${tableSrc(myTable())}')${';background-position:center'}">
+  $app.innerHTML = `<div class="game base-${PF.myBase()}" style="background-image:url('${tableSrc(ui.story ? ST.stageInfo(ui.story.w, ui.story.i).world.table : myTable())}')${';background-position:center'}">
   <div class="topbar">
     <span class="round-chip wood">الجولة ${v.round}/${planOf(v).length}${typeChip ? `<small>${typeChip}</small>` : ''}</span>
     <span class="row">
@@ -1626,6 +1778,7 @@ function gameOverSheet() {
   const winners = v.winners || (ui.gameOver && ui.gameOver.winners) || [];
   const iWon = winners.includes(ui.me);
   if (ui.danceUntil > Date.now()) return danceHTML(winners);
+  if (ui.storyRes && !ui.scorePid) return storyOverHTML();
   const ranked = v.players.slice().sort((a, b) => a.total - b.total);
   const medal = ['🥇', '🥈', '🥉', '4'];
   let rank = 0;
@@ -1653,7 +1806,7 @@ function startTimerBar() {
   cancelAnimationFrame(timerRAF);
   const v = ui.view;
   if (!v || !v.deadline) return;
-  const total = v.waitingKind === 'snapWindow' ? 2500 : ['guard', 'delegate'].includes(v.waitingKind) ? 8000 : 15000;
+  const total = v.waitingKind === 'snapWindow' ? 2500 : ['guard', 'delegate'].includes(v.waitingKind) ? 8000 : (ui.turnSecs || 15) * 1000;
   const tick = () => {
     const left = Math.max(0, ui.view.deadline - Date.now());
     const f = Math.min(1, left / total);
@@ -1779,7 +1932,7 @@ function ownerSheet() {
 }
 
 $app.addEventListener('click', (ev) => {
-  const t = ev.target.closest('[data-shop],[data-ptab],[data-mc],[data-mr],[data-fd],[data-fx],[data-inv],[data-ij],[data-ix],[data-ro],[data-rc],[data-rk],[data-fr],[data-pin],[data-ph],[data-tb],[data-av],[data-lp],[data-gr],[data-go],[data-seg],[data-act-ui],[data-a],[data-ui],[data-slot],[data-pile],[data-target],[data-player],[data-option],[data-clear],[data-delegate],[data-extra],[data-sheet],[data-close],[data-lobby]');
+  const t = ev.target.closest('[data-shop],[data-ptab],[data-stab],[data-ttl],[data-stg],[data-mc],[data-mr],[data-fd],[data-fx],[data-inv],[data-ij],[data-ix],[data-ro],[data-rc],[data-rk],[data-fr],[data-pin],[data-ph],[data-tb],[data-av],[data-lp],[data-gr],[data-go],[data-seg],[data-act-ui],[data-a],[data-ui],[data-slot],[data-pile],[data-target],[data-player],[data-option],[data-clear],[data-delegate],[data-extra],[data-sheet],[data-close],[data-lobby]');
   if (!t) return;
   const d = t.dataset;
   if (ui.gated && ui.screen === 'game' && ((d.a && d.a !== 'next') || d.pile || d.slot || d.extra != null || d.option || d.target || d.player || d.clear || d.delegate || d.gr || ['snap-mode', 'guard-mode', 'extra-throw', 'observe-ok', 'multi-ok', 'selfg', 'gr1'].includes(d.ui))) return;
@@ -1813,10 +1966,13 @@ $app.addEventListener('click', (ev) => {
     return render();
   }
   if (d.ph != null) { ui.scorePid = d.ph || null; return render(); }
-  if (d.tb) { if (/^gt\d$/.test(d.tb)) PF.equip('table', d.tb); else { PF.equip('table', null); LS.set('table', d.tb); } return render(); }
+  if (d.tb) { if (isShopTable(d.tb)) PF.equip('table', d.tb); else { PF.equip('table', null); LS.set('table', d.tb); } return render(); }
   if (d.av) { PF.equip('char', d.av); if (ui.sheet === 'pickChar') ui.sheet = PF.dailyState().can ? 'daily' : null; return render(); }
   if (d.shop) return shopTap(d.shop);
   if (d.ptab) { ui.ptab = d.ptab; return render(); }
+  if (d.stab) { ui.stab = d.stab; return render(); }
+  if (d.stg) { const [w, i] = d.stg.split('|'); ui.stagePick = { w: w === 'k' ? 'k' : +w, i: +i }; ui.sheet = 'stage'; return render(); }
+  if (t.dataset.ttl != null) { PF.setTitle(t.dataset.ttl); return render(); }
   if (d.mc != null) { const pay = PF.claimMission(+d.mc); if (pay) { sfx('gift'); coinBurst(t, pay); } return render(); }
   if (d.mr != null) { PF.rerollMission(+d.mr); return render(); }
   if (d.fd) { ui.friendMsg = ''; return PF.addFriendUid(d.fd).then(() => { ui.friendMsg = 'اتضاف ✓'; render(); }); }
@@ -1837,6 +1993,14 @@ $app.addEventListener('click', (ev) => {
   if (d.ui === 'signout') return PF.signOut();
   if (d.ui === 'add-friend') { const v = (document.getElementById('fcode') || {}).value || ''; ui.friendMsg = '…'; render(); return PF.addFriend(v).then((err) => { ui.friendMsg = err || 'اتضاف ✓'; render(); }); }
   if (d.ui === 'share-fcode') { const c = PF.prof().code; if (c) { const tx = `ضيفني صاحب في بانانا 🍌 الكود بتاعي: ${c}`; if (navigator.share) navigator.share({ text: tx }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(tx).catch(() => {}); } return; }
+  if (d.ui === 'story-go') { const { w, i } = ui.stagePick; return startStory(w, i); }
+  if (d.ui === 'story-again' || d.ui === 'story-next' || d.ui === 'story-map') {
+    const r = ui.storyRes || ui.story; let { w, i } = r;
+    leaveGame();
+    if (d.ui === 'story-map') { ui.screen = 'story'; return render(); }
+    if (d.ui === 'story-next') { if (i < ST.WORLDS[w].stages.length - 1) i++; else { w++; i = 0; } }
+    return startStory(w, i);
+  }
   if (d.ui === 'skip-dance') { ui.danceUntil = 0; return render(); }
   if (d.ui === 'buy-yes') { const r = PF.buy(ui.buyId); if (r.ok) { sfx('gift'); ui.sheet = null; } return render(); }
   if (d.ui === 'sound') { setSound(!soundOn()); if (soundOn()) sfx('tap'); return render(); }
@@ -1886,6 +2050,45 @@ function netCtx() {
   };
 }
 
+// The loading screen (its picture is already in index.html): at least 2 seconds,
+// then sign in with Google or play as a guest. Players who signed in before go straight in.
+function bootScreen() {
+  const B = document.getElementById('boot');
+  if (!B) return;
+  if (/[?&]fast/.test(location.search) && !/[?&]boot/.test(location.search)) return B.remove();
+  const fill = B.querySelector('.bt-fill'), coin = B.querySelector('.bt-coin'), pct = B.querySelector('.bt-pct'), tip = B.querySelector('.bt-t'), btns = B.querySelector('.bt-btns');
+  for (let i = 0; i < 9; i++) { const l = document.createElement('i'); l.className = 'bt-leaf'; l.style.left = ((10 + i * 11) % 100) + '%'; l.style.animationDuration = (6 + (i % 4)) + 's'; l.style.animationDelay = (-i * 1.3) + 's'; B.appendChild(l); }
+  const TIPS = ['بنخلط الكروت…', 'بنصحّي القرد…', 'بنلمّع الموز…', 'بنرتّب الترابيزة…'];
+  const MIN = 2200, t0 = performance.now();
+  const close = () => { B.classList.add('out'); setTimeout(() => B.remove(), 450); };
+  const signedBefore = () => { try { return !!localStorage.getItem('banana.signedIn'); } catch { return false; } };
+  const ask = (err) => {
+    btns.innerHTML = `<button class="bt-g" data-bt="g" ${PF.auth.busy ? 'disabled' : ''}>${GICON.replace('width="18" height="18"', '')}<span>${PF.auth.busy ? 'لحظة…' : 'سجّل دخول بجوجل'}</span></button>
+      <button class="bt-guest" data-bt="guest">العب كضيف</button>
+      <div class="bt-note ${err ? 'err' : ''}">${esc(err || 'كضيف، الموز والتقدم مش هيتحفظوا')}</div>`;
+  };
+  btns.addEventListener('click', async (ev) => {
+    const b = ev.target.closest('[data-bt]');
+    if (!b) return;
+    sfx('tap');
+    if (b.dataset.bt === 'guest') return close();
+    ask(); btns.querySelector('.bt-g').disabled = true;
+    await PF.signIn();
+    if (PF.auth.user) close(); else ask(PF.auth.error || 'ما اتسجلتش. جرّب تاني أو العب كضيف.');
+  });
+  const step = (now) => {
+    const k = Math.min(1, (now - t0) / MIN), p = Math.round((1 - (1 - k) ** 2) * 100);
+    fill.style.width = p + '%'; coin.style.right = (100 - p) + '%'; pct.textContent = fmtN(p) + '٪';
+    tip.textContent = TIPS[Math.min(TIPS.length - 1, Math.floor(k * TIPS.length))];
+    if (k < 1) return requestAnimationFrame(step);
+    setTimeout(() => {
+      if (PF.auth.user || signedBefore()) return close();
+      ask(); B.classList.add('ready');
+    }, 250);
+  };
+  requestAnimationFrame(step);
+}
+
 // Invite link (?room=1234): go straight into that room.
 {
   const m = /[?&]room=(\d{4,6})/.exec(location.search);
@@ -1898,10 +2101,11 @@ function netCtx() {
 PF.onChange((P) => {
   if (P.name && P.name !== ui.name && !(document.activeElement && document.activeElement.id === 'nm')) ui.name = P.name;
   if (ui.screen === 'game' || (document.activeElement && document.activeElement.tagName === 'INPUT')) return;
-  if (['home', 'profile', 'friends', 'lobby'].includes(ui.screen)) render();
+  if (['home', 'profile', 'store', 'story', 'friends', 'lobby'].includes(ui.screen)) render();
 });
 PF.initAuth();
 render();
+bootScreen();
 if (ui.inviteCode && ui.name && !(isLocalOnly() && !/localnet/.test(location.search))) Net.joinRoom(netCtx(), ui.inviteCode);
 if ('serviceWorker' in navigator && location.protocol === 'https:') {
   // A new version takes over at once; reload so the player sees it (not mid-game).
