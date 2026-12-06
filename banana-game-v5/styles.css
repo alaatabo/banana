@@ -1516,3 +1516,9 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .mp-start { position: absolute; left: 50%; transform: translateX(-50%); font-family: var(--display); font-size: 1.1rem; color: #ffe38a; text-shadow: 0 2px 0 var(--ink); border: 0 solid transparent; border-image: url('cards/ui/plank.webp') 22 44 fill / 10px 18px stretch; padding: 6px 20px; white-space: nowrap; }
 .smap .sheet-bg.wbg { position: fixed; }
 @media (prefers-reduced-motion: reduce) { .mp-n.cur, .mp-pin, .mp-full { animation: none; } }
+/* map top bar: back button, a small world sign, bananas — side by side, nothing on top of each other */
+.smap-top { justify-content: space-between; }
+.smap-top .coin-pill { position: static; transform: none; }
+.smap-t { flex: none; padding: 2px 12px; border-image-width: 16px 20px; min-width: 0; }
+.smap-t b { font-size: 1.1rem; }
+.smap-t span { font-size: .72rem; }
