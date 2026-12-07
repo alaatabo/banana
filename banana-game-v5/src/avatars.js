@@ -5,6 +5,8 @@ export const CHARS = {
   boy: { name: 'الولد', price: 0, dances: ['boy'] },
   monkey: { name: 'القرد الروش', price: 2000, dances: ['monkey'] },
   star: { name: 'الماجيكو', price: 6000, dances: ['star'], legend: true, wide: true },
+  // won only by beating the secret stage of Banana's Journey; never sold
+  king: { name: 'ملك الغابة الحقيقي', price: 0, dances: ['king'], legend: true, exclusive: true, sound: 'chars/king-dance.mp3', rate: 1, noCrowd: true },
 };
 export const AVATAR_IDS = Object.keys(CHARS);
 export const BOT_AVATARS = ['bot0', 'bot1', 'bot2', 'bot3'];
@@ -66,7 +68,7 @@ export function dancerHTML(id, cls = '', any = false) {
   if (CHARS[c].legend) cls += ' legend';
   if (CHARS[c].wide) cls += ' wide';
   return d
-    ? `<div class="dancer ${cls}"><img class="dance-still" src="chars/${c}.webp" alt="" draggable="false"><canvas data-dance="chars/${d}-dance.mp4" aria-hidden="true"></canvas></div>`
+    ? `<div class="dancer ${cls}"><img class="dance-still" src="chars/${c}.webp" alt="" draggable="false"><canvas data-dance="chars/${d}-dance.mp4"${CHARS[c].sound ? ` data-sound="${CHARS[c].sound}"` : ''}${CHARS[c].rate ? ` data-rate="${CHARS[c].rate}"` : ''} aria-hidden="true"></canvas></div>`
     : `<div class="dancer sway ${cls}"><img src="chars/${c}.webp" alt="" draggable="false"></div>`;
 }
 

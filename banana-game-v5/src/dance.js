@@ -2,17 +2,19 @@
 // black-and-white mask in its bottom half; a small WebGL shader turns the mask
 // into transparency, so the dancer stands on whatever is behind it. Works on
 // iPhone and Android alike, and is far lighter than an animated picture.
+import { soundOn } from './sfx.js?v=71';
 const vids = new Map(); // src -> <video>, kept so a redraw doesn't reload it
 const SPEED = 1.25;
+const sounds = new Map(); // dance src -> { audio, at } for dances that come with their own music
 
-function video(src) {
+function video(src, rate = SPEED) {
   let v = vids.get(src);
   if (v) return v;
   v = document.createElement('video');
   Object.assign(v, { src, muted: true, loop: true, playsInline: true, autoplay: true, preload: 'auto' });
   v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-  v.playbackRate = SPEED;
-  v.addEventListener('loadedmetadata', () => { v.playbackRate = SPEED; });
+  v.playbackRate = rate;
+  v.addEventListener('loadedmetadata', () => { v.playbackRate = rate; });
   vids.set(src, v);
   return v;
 }
@@ -51,11 +53,24 @@ function draw2d(cv, v, w, h) {
 
 function bind(cv) {
   cv.dataset.bound = '1';
-  const v = video(cv.dataset.dance);
+  const v = video(cv.dataset.dance, +cv.dataset.rate || SPEED);
   const box = cv.parentElement;
+  // A dance with music: start it from the top with its sound (at most once every
+  // 15 seconds, so moving around the profile doesn't replay it over and over).
+  let audio = null;
+  if (cv.dataset.sound && soundOn()) {
+    const k = cv.dataset.dance, prev = sounds.get(k);
+    if (!prev || Date.now() - prev.at > 15000) {
+      if (prev) prev.audio.pause();
+      audio = new Audio(cv.dataset.sound);
+      sounds.set(k, { audio, at: Date.now() });
+      try { v.currentTime = 0; } catch {}
+      audio.play().catch(() => {});
+    }
+  }
   let gl = null, tried = false, raf = 0;
   const tick = () => {
-    if (!cv.isConnected) { cancelAnimationFrame(raf); return; }
+    if (!cv.isConnected) { cancelAnimationFrame(raf); if (audio) audio.pause(); return; }
     raf = requestAnimationFrame(tick);
     if (v.readyState < 2 || !v.videoWidth) return;
     const w = v.videoWidth, h = v.videoHeight / 2;

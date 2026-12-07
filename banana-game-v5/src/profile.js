@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=67';
-import { CHARS, FRAMES } from './avatars.js?v=67';
+import { getStore, isLocalOnly } from './store.js?v=71';
+import { CHARS, FRAMES } from './avatars.js?v=71';
 
 const KEY = 'banana.profile';
 export const DAILY = [10, 15, 20, 25, 30, 40, 100];
@@ -17,7 +17,7 @@ export const TABLE_GIFTS = [
 // Card faces: a set may cover only some cards; the rest keep the usual face.
 export const CARD_SKINS = {
   cdef: { name: 'الأصلية', price: 0, src: 'cards/n7.webp' },
-  cvc: { name: 'Vice City', price: 3500, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'back'], set: 'vc', soon: true },
+  cvc: { name: 'Vice City', price: 3500, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n15', 'n20', 'n25', 'minus', 'buzz', 'choose', 'clear', 'copy', 'curse', 'extra', 'freeze', 'golden', 'guard', 'plus', 'swap', 'tornado', 'back'], set: 'vc' },
 };
 // Card bases: the plate each card sits on at the table.
 export const BASES = {
@@ -28,7 +28,7 @@ export const BASES = {
   bpha: { name: 'الفراعنة', price: 1200, src: 'gifts/base-pha.webp' },
 };
 export const SHOP = [
-  ...Object.entries(CHARS).map(([id, c]) => ({ id, kind: 'char', name: c.name, price: c.price })),
+  ...Object.entries(CHARS).map(([id, c]) => ({ id, kind: 'char', name: c.name, price: c.price, exclusive: !!c.exclusive })),
   ...Object.entries(FRAMES).map(([id, f]) => ({ id, kind: 'frame', name: f.name, price: f.price, set: f.set })),
   ...TABLE_GIFTS.map((t, i) => ({ id: t.id, kind: 'table', name: t.name || 'ترابيزة ' + (i + 1), price: t.price, src: t.src || `gifts/table${t.id.slice(2)}.webp`, set: t.set })),
   ...Object.entries(CARD_SKINS).map(([id, c]) => ({ id, kind: 'cards', ...c })),
@@ -115,6 +115,7 @@ export function owns(id) {
   const it = itemById(id);
   if (!it) return false;
   if (it.kind === 'pack') return it.items.every((x) => P.owned[x]) || ownerAll;
+  if (it.exclusive) return !!P.owned[id] || ownerAll;
   if (it.price === 0 || ownerAll || P.owned[id]) return true;
   return !!(P.trial && P.trial.id === id && P.trial.until > Date.now());
 }
@@ -122,6 +123,7 @@ export const isTrial = (id) => !P.owned[id] && !!(P.trial && P.trial.id === id &
 export function buy(id) {
   const it = itemById(id);
   if (!it || owns(id) && !isTrial(id)) return { ok: false, why: 'owned' };
+  if (it.exclusive) return { ok: false, why: 'exclusive' };
   const cost = priceOf(it);
   if (P.coins < cost) return { ok: false, why: 'coins', need: cost - P.coins };
   P.coins -= cost;
@@ -206,9 +208,10 @@ export const TITLES = [
   { id: 'wins', key: 'wins', goal: 100, name: 'المحترف', how: 'اكسب ١٠٠ ماتش' },
   { id: 'fire', key: 'bestStreak', goal: 10, name: 'نار الغابة', how: 'اكسب ١٠ ماتشات ورا بعض' },
   { id: 'old', key: 'matches', goal: 300, name: 'ابن الغابة', how: 'العب ٣٠٠ ماتش' },
-  { id: 'map', key: 'storyStars', goal: 3003, name: 'أسطورة الغابة', how: 'اجمع كل نجوم رحلة الموزة (٣٠٠٣ نجمة)' },
+  { id: 'king', key: 'kingWin', goal: 1, name: 'ملك الغابة الحقيقي', how: 'اكسب المرحلة السرية في رحلة الموزة' },
+  { id: 'map', key: 'storyStars', goal: 3000, name: 'أسطورة الغابة', how: 'اجمع ٣٠٠٠ نجمة في رحلة الموزة' },
 ];
-export const titleCount = (t) => Math.min(t.goal, t.key === 'wins' || t.key === 'matches' ? P.stats[t.key] || 0 : t.key === 'bestStreak' ? P.streak.best || 0 : t.key === 'storyStars' ? Object.values((P.story && P.story.st) || {}).reduce((a, r) => a + [...String(r)].reduce((x, c) => x + +c, 0), 0) : (P.ach[t.key] || 0));
+export const titleCount = (t) => Math.min(t.goal, t.key === 'wins' || t.key === 'matches' ? P.stats[t.key] || 0 : t.key === 'bestStreak' ? P.streak.best || 0 : t.key === 'kingWin' ? (P.owned.king ? 1 : 0) : t.key === 'storyStars' ? Object.values((P.story && P.story.st) || {}).reduce((a, r) => a + [...String(r)].reduce((x, c) => x + +c, 0), 0) : (P.ach[t.key] || 0));
 export const hasTitle = (id) => { const t = TITLES.find((x) => x.id === id); return !!t && titleCount(t) >= t.goal; };
 export const myTitle = () => (P.title && hasTitle(P.title) ? TITLES.find((x) => x.id === P.title).name : '');
 export function setTitle(id) { if (!id || hasTitle(id)) { P.title = id || null; save(); } }
