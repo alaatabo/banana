@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=72';
-import { CHARS, FRAMES } from './avatars.js?v=72';
+import { getStore, isLocalOnly } from './store.js?v=73';
+import { CHARS, FRAMES } from './avatars.js?v=73';
 
 const KEY = 'banana.profile';
 export const DAILY = [10, 15, 20, 25, 30, 40, 100];

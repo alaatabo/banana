@@ -1,7 +1,7 @@
 // "ازاي تلعب": a real game against 3 robots where every card is laid in a set
 // order and every robot move is written in advance, so the coach can explain
 // each idea at the right moment. The player can only do the move the coach asks for.
-import { Host } from './host.js?v=72';
+import { Host } from './host.js?v=73';
 
 // Cards in the order they come off the pile: 4 each (me, then robot 1, 2, 3),
 // the floor card, then every draw of the game in turn order.

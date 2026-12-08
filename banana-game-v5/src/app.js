@@ -1,22 +1,22 @@
-import { learnHTML, LEARN } from './learn.js?v=72';
-import { pickBotNames } from './bot.js?v=72';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=72';
-import { onSecretTap, unlockAll } from './secret.js?v=72';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=72';
-import { wakeDances, preloadDance } from './dance.js?v=72';
-import * as PF from './profile.js?v=72';
-import * as ST from './story.js?v=72';
-import { newMx, tally } from './tally.js?v=72';
-import { Host } from './host.js?v=72';
-import { TutorialHost } from './tutorial.js?v=72';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=72';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=72';
-import * as Net from './net.js?v=72';
-import { isLocalOnly } from './store.js?v=72';
-import * as FX from './fx.js?v=72';
+import { learnHTML, LEARN } from './learn.js?v=73';
+import { pickBotNames } from './bot.js?v=73';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=73';
+import { onSecretTap, unlockAll } from './secret.js?v=73';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=73';
+import { wakeDances, preloadDance } from './dance.js?v=73';
+import * as PF from './profile.js?v=73';
+import * as ST from './story.js?v=73';
+import { newMx, tally } from './tally.js?v=73';
+import { Host } from './host.js?v=73';
+import { TutorialHost } from './tutorial.js?v=73';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=73';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=73';
+import * as Net from './net.js?v=73';
+import { isLocalOnly } from './store.js?v=73';
+import * as FX from './fx.js?v=73';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٨ ديسمبر ٢٠٢٦';
+const APP_DATE = '٨ ديسمبر ٢٠٢٦ (٢)';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -875,6 +875,7 @@ function storyOverHTML() {
   return boardWrap(r.passed ? 'عدّيت المرحلة!' : 'المرحلة غلبتك', `
     <div class="st-res"><div class="st-res-t">${esc(ST.stageTitle(st))}</div>${starRow(r.stars, 'big')}
     ${goalsHTML(st, r.marks)}${talk}${lines.join('')}</div>
+    ${ui.view && ui.view.players ? `<h4 class="gs-h st-sc-h">النتيجة</h4><div class="plist st-plist">${scoreRows(ui.view, ui.view.winners || (ui.gameOver && ui.gameOver.winners) || [])}</div><p class="wb-hint">دوس على أي لاعب تشوف كروته في كل جولة</p>` : ''}
     <div class="row">
       ${nextOk ? '<button class="plank gold" data-ui="story-next">اللي بعدها</button>' : ''}
       <button class="plank ${nextOk ? 'cream' : 'gold'}" data-ui="story-again">${r.passed ? 'عيدها' : 'جرّب تاني'}</button>
@@ -885,10 +886,10 @@ function storyStageSheet() {
   const { w, i } = ui.stagePick, st = ST.stage(w, i), W = ST.worldOf(w, i), boss = ST.bossOf(st);
   const lv = { easy: 'سهل', medium: 'متوسط', hard: 'صعب', boss: 'بوس' };
   const line = st.wBoss ? W.boss.hi : st.chBoss ? 'عشان تعدّي الفصل لازم تعدّي عليا الأول!' : '';
-  return woodSheet(esc(ST.stageTitle(st)), `<div class="parch st-sheet">
+  return panelSheet('quests st-pnl', esc(ST.stageTitle(st)), `<div class="st-sheet">
     ${boss ? `<div class="st-boss ${ST.bossImg(st) ? 'big' : ''}">${ST.bossImg(st) ? `<img class="st-boss-full" src="chars/boss/${ST.bossImg(st)}.webp" alt="">` : avatarInner('bot2')}<div><b>${esc(boss)}</b>${line ? `<p>«${esc(line)}»</p>` : ''}</div></div>` : ''}
     <div class="st-facts"><span>الروبوتات: ${st.bots.map((b) => lv[b]).join('، ')}</span><span>الجولات (${fmtN(st.n)}): ${st.rounds.map(kindLabel).join(' · ')}</span>${st.timed ? `<span>الدور ${fmtN(st.turnSecs)} ثانية</span>` : '<span>الوقت مفتوح</span>'}${st.beginner ? '<span>كروت المبتدئين</span>' : ''}${W.twist ? `<span>${esc(W.twist)}</span>` : ''}</div>
-    ${starRow(ST.starsOf(w, i))}${goalsHTML(st, null)}<p class="wb-hint">النجمة الأولى لازم عشان المرحلة اللي بعدها تتفتح.</p></div>
+    ${starRow(ST.starsOf(w, i))}${goalsHTML(st, null)}<p class="pnl-hint">النجمة الأولى لازم عشان المرحلة اللي بعدها تتفتح.</p></div>
     <div class="row"><button class="plank gold" data-ui="story-go">${boss ? 'واجهه!' : 'يلا'}</button><button class="plank cream" data-close="1">رجوع</button></div>`);
 }
 function renderStory() {
@@ -1958,6 +1959,18 @@ function roundSheet() {
     ${isHost ? '<button class="plank gold" data-a="next">الجولة الجاية</button>' : '<p class="wb-hint">مستنيين صاحب الأوضة يبدأ الجولة الجاية…</p>'}`, { sub });
 }
 
+// Everyone's final score, lowest first (tap a player to see his cards round by round).
+function scoreRows(v, winners) {
+  const ranked = v.players.slice().sort((a, b) => a.total - b.total);
+  const medal = ['🥇', '🥈', '🥉', '4'];
+  let rank = 0;
+  return ranked.map((p, k) => {
+    if (k > 0 && p.total !== ranked[k - 1].total) rank = k;
+    const w = winners.includes(p.id);
+    return `<div class="prow gem tap ${w ? 'win' : ''}" ${pcol(p)} data-ph="${p.id}"><span class="medal">${medal[rank]}</span>${avatarHTML(p.id, {}, p.av, p.fr)}
+      <div class="pn2"><b>${meName(p)}</b>${teamTag(v, p)}${roundChips(p)}</div><span class="big">${p.total}</span></div>`;
+  }).join('');
+}
 function gameOverSheet() {
   const v = ui.view;
   const winners = v.winners || (ui.gameOver && ui.gameOver.winners) || [];
@@ -1966,15 +1979,7 @@ function gameOverSheet() {
   if (ui.tutorial) return boardWrap('كسبت! 🍌👑', `<div class="parch gift-body"><img class="tut-done" src="cards/ui/parrot.webp" alt=""><p class="gift-title">كده إنت عارف تلعب بنانا! 🎉</p><p>افتكر: احفظ كروتك 🧠 · بدّل الكبير بالصغير 🔄 · بصّر لما تلاقي زيه ⚡ · قول بنانا في الوقت الصح 🍌</p><p>فيه أوامر تانية كتير — كل أمر هيظهر كبير ومكتوب بيعمل إيه وإنت بتلعب.</p></div>
     <div class="row"><button class="plank gold" data-ui="tut-bots">العب ضد الروبوتات</button><button class="plank cream" data-ui="leave">الرئيسية</button></div><button class="plank wood" data-ui="tut-rules">اقرا كل القواعد</button>`);
   if (ui.storyRes && !ui.scorePid) return storyOverHTML();
-  const ranked = v.players.slice().sort((a, b) => a.total - b.total);
-  const medal = ['🥇', '🥈', '🥉', '4'];
-  let rank = 0;
-  const rows = ranked.map((p, k) => {
-    if (k > 0 && p.total !== ranked[k - 1].total) rank = k;
-    const w = winners.includes(p.id);
-    return `<div class="prow gem tap ${w ? 'win' : ''}" ${pcol(p)} data-ph="${p.id}"><span class="medal">${medal[rank]}</span>${avatarHTML(p.id, {}, p.av, p.fr)}
-      <div class="pn2"><b>${meName(p)}</b>${teamTag(v, p)}${roundChips(p)}</div><span class="big">${p.total}</span></div>`;
-  }).join('');
+  const rows = scoreRows(v, winners);
   const champ = winners.map((w) => esc(w === ui.me ? 'إنت' : pname(w))).join(' و');
   const sel = ui.scorePid && v.players.find((x) => x.id === ui.scorePid);
   if (sel) return boardWrap(iWon ? 'كسبت! 🍌👑' : 'خلصت اللعبة!', playerRounds(sel));

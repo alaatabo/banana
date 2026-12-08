@@ -3,7 +3,7 @@
 // (1 -> 7), harder kinds (blind, double…), smarter robots, shorter turns, and a
 // stricter goal to pass (late stages: win without losing a single round).
 // Stars: ★ pass the stage · ★★ and ★★★ two extra challenges of that stage.
-import { prof, save, level, RANKS, itemById } from './profile.js?v=72';
+import { prof, save, level, RANKS, itemById } from './profile.js?v=73';
 
 export const PER_WORLD = 100, PER_CHAPTER = 10;
 export const WORLDS = [

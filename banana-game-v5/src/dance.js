@@ -2,7 +2,7 @@
 // black-and-white mask in its bottom half; a small WebGL shader turns the mask
 // into transparency, so the dancer stands on whatever is behind it. Works on
 // iPhone and Android alike, and is far lighter than an animated picture.
-import { soundOn } from './sfx.js?v=72';
+import { soundOn } from './sfx.js?v=73';
 const vids = new Map(); // src -> <video>, kept so a redraw doesn't reload it
 const SPEED = 1.25;
 const sounds = new Map(); // dance src -> { audio, at } for dances that come with their own music
