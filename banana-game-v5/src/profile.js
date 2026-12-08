@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=71';
-import { CHARS, FRAMES } from './avatars.js?v=71';
+import { getStore, isLocalOnly } from './store.js?v=72';
+import { CHARS, FRAMES } from './avatars.js?v=72';
 
 const KEY = 'banana.profile';
 export const DAILY = [10, 15, 20, 25, 30, 40, 100];
@@ -10,33 +10,51 @@ export const BOT_CAP = 100;
 
 // Things in the shop. Free ones are owned by everyone.
 export const TABLE_GIFTS = [
-  { id: 'gt1', price: 1500 }, { id: 'gt2', price: 1500 }, { id: 'gt3', price: 1800 },
-  { id: 'gt4', price: 1800 }, { id: 'gt5', price: 2000 }, { id: 'gt6', price: 2000 },
-  { id: 'tvc', price: 2500, name: 'Vice City', src: 'gifts/table-vc.webp', set: 'vc' },
-];
+  { id: 'gt1', price: 7000 }, { id: 'gt2', price: 7000 }, { id: 'gt3', price: 8500 },
+  { id: 'gt5', price: 9500 },
+  { id: 'tvc', price: 12000, name: 'Vice City', src: 'gifts/table-vc.webp', set: 'vc' },
+  // story tables: only from the world bosses of Banana's Journey
+  { id: 'tjg', name: 'الغابة', src: 'gifts/table-jungle.webp', story: 0 },
+  { id: 'gt6', name: 'النهر', story: 1 },
+  { id: 'tph', name: 'الفراعنة', src: 'gifts/table-pharaoh.webp', story: 2 },
+  { id: 'gt4', name: 'الجليد', story: 3 },
+  { id: 'tst', name: 'الملعب', src: 'gifts/table-stadium.webp', story: 4 },
+  { id: 'tcv', name: 'الكهف', src: 'gifts/table-cave.webp', story: 5 },
+  { id: 'tfl', name: 'الفلامنجو', src: 'gifts/table-flamingo.webp', story: 6 },
+  { id: 'tvo', name: 'البركان', src: 'gifts/table-volcano.webp', story: 7 },
+  { id: 'tol', name: 'بلاد الزيتون', src: 'gifts/table-olive.webp', story: 8 },
+].map((t) => (t.story != null ? { ...t, price: 0 } : t));
 // Card faces: a set may cover only some cards; the rest keep the usual face.
 export const CARD_SKINS = {
   cdef: { name: 'الأصلية', price: 0, src: 'cards/n7.webp' },
-  cvc: { name: 'Vice City', price: 3500, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n15', 'n20', 'n25', 'minus', 'buzz', 'choose', 'clear', 'copy', 'curse', 'extra', 'freeze', 'golden', 'guard', 'plus', 'swap', 'tornado', 'back'], set: 'vc' },
+  cvc: { name: 'Vice City', price: 16000, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n15', 'n20', 'n25', 'minus', 'buzz', 'choose', 'clear', 'copy', 'curse', 'extra', 'freeze', 'golden', 'guard', 'plus', 'swap', 'tornado', 'back'], set: 'vc' },
 };
 // Card bases: the plate each card sits on at the table.
 export const BASES = {
   bdef: { name: 'الخشب', price: 0, src: 'cards/slot.webp' },
-  bvc: { name: 'Vice City', price: 1500, src: 'gifts/base-vc.webp', set: 'vc' },
-  bice: { name: 'الجليد', price: 1200, src: 'gifts/base-ice.webp' },
-  bball: { name: 'الملعب', price: 1200, src: 'gifts/base-ball.webp' },
-  bpha: { name: 'الفراعنة', price: 1200, src: 'gifts/base-pha.webp' },
+  bvc: { name: 'Vice City', price: 7000, src: 'gifts/base-vc.webp', set: 'vc' },
+  bjg: { name: 'الغابة', price: 0, src: 'gifts/base-jungle.webp', story: 0 },
+  brv: { name: 'النهر', price: 0, src: 'gifts/base-river.webp', story: 1 },
+  bpha: { name: 'الفراعنة', price: 0, src: 'gifts/base-pha.webp', story: 2 },
+  bice: { name: 'الجليد', price: 0, src: 'gifts/base-ice.webp', story: 3 },
+  bball: { name: 'الملعب', price: 0, src: 'gifts/base-ball.webp', story: 4 },
+  bcv: { name: 'الكهف', price: 0, src: 'gifts/base-cave.webp', story: 5 },
+  bfl: { name: 'الفلامنجو', price: 0, src: 'gifts/base-flamingo.webp', story: 6 },
+  bvo: { name: 'البركان', price: 0, src: 'gifts/base-volcano.webp', story: 7 },
+  bol: { name: 'بلاد الزيتون', price: 0, src: 'gifts/base-olive.webp', story: 8 },
 };
 export const SHOP = [
   ...Object.entries(CHARS).map(([id, c]) => ({ id, kind: 'char', name: c.name, price: c.price, exclusive: !!c.exclusive })),
-  ...Object.entries(FRAMES).map(([id, f]) => ({ id, kind: 'frame', name: f.name, price: f.price, set: f.set })),
-  ...TABLE_GIFTS.map((t, i) => ({ id: t.id, kind: 'table', name: t.name || 'ترابيزة ' + (i + 1), price: t.price, src: t.src || `gifts/table${t.id.slice(2)}.webp`, set: t.set })),
+  ...Object.entries(FRAMES).map(([id, f]) => ({ id, kind: 'frame', name: f.name, price: f.price, set: f.set, story: f.story })),
+  ...TABLE_GIFTS.map((t, i) => ({ id: t.id, kind: 'table', name: t.name || 'ترابيزة ' + (i + 1), price: t.price, src: t.src || `gifts/table${t.id.slice(2)}.webp`, set: t.set, story: t.story })),
   ...Object.entries(CARD_SKINS).map(([id, c]) => ({ id, kind: 'cards', ...c })),
   ...Object.entries(BASES).map(([id, b]) => ({ id, kind: 'base', ...b })),
 ];
 // Packs: every item of a set together, cheaper than buying them one by one.
-export const PACKS = [{ id: 'pvc', kind: 'pack', name: 'Vice City', set: 'vc', price: 8000 }];
+export const PACKS = [{ id: 'pvc', kind: 'pack', name: 'Vice City', set: 'vc', price: 36000 }];
 for (const pk of PACKS) { pk.items = SHOP.filter((x) => x.set === pk.set).map((x) => x.id); pk.full = pk.items.reduce((a, id) => a + SHOP.find((x) => x.id === id).price, 0); SHOP.push(pk); }
+// What each world of Banana's Journey gives: a frame at the middle chapter boss, a table and a base at the world boss.
+export const storyItems = (w) => SHOP.filter((x) => x.story === w && x.kind !== 'pack');
 export const itemById = (id) => SHOP.find((x) => x.id === id);
 // What a pack costs me now: whatever I already own comes off its price.
 export function packPrice(pk) {
@@ -115,7 +133,7 @@ export function owns(id) {
   const it = itemById(id);
   if (!it) return false;
   if (it.kind === 'pack') return it.items.every((x) => P.owned[x]) || ownerAll;
-  if (it.exclusive) return !!P.owned[id] || ownerAll;
+  if (it.exclusive || it.story != null) return !!P.owned[id] || ownerAll;
   if (it.price === 0 || ownerAll || P.owned[id]) return true;
   return !!(P.trial && P.trial.id === id && P.trial.until > Date.now());
 }
@@ -124,6 +142,7 @@ export function buy(id) {
   const it = itemById(id);
   if (!it || owns(id) && !isTrial(id)) return { ok: false, why: 'owned' };
   if (it.exclusive) return { ok: false, why: 'exclusive' };
+  if (it.story != null) return { ok: false, why: 'story' };
   const cost = priceOf(it);
   if (P.coins < cost) return { ok: false, why: 'coins', need: cost - P.coins };
   P.coins -= cost;
@@ -154,7 +173,7 @@ export function setName(n) { if (P.name !== n) { P.name = n; save(); } }
 
 // The secret code: one shop item, free for 24 hours.
 export function giveTrial() {
-  const pool = SHOP.filter((x) => x.price > 0 && x.kind !== 'pack' && !P.owned[x.id]);
+  const pool = SHOP.filter((x) => x.price > 0 && x.kind !== 'pack' && x.story == null && !P.owned[x.id]);
   if (!pool.length) return null;
   const it = pool[Math.floor(Math.random() * pool.length)];
   P.trial = { id: it.id, until: Date.now() + 864e5 };
@@ -166,16 +185,16 @@ export function ownerUnlock() { ownerAll = true; changed(); }
 // ---------------------------------------------------------------- level
 // Ten jungle ranks, five levels each. Every rank asks for more XP per level.
 export const RANKS = [
-  { name: 'تايه', xp: 150, an: '🐣', snd: 'parrotTap' },
-  { name: 'كشّاف', xp: 250, an: '🐿️', snd: 'monkeyTap' },
-  { name: 'متعقّب', xp: 400, an: '🦊', snd: 'monkeyTap' },
-  { name: 'صياد', xp: 600, an: '🐆', snd: 'cGorilla' },
-  { name: 'حارس الشجرة', xp: 800, an: '🦉', snd: 'cOwl', gift: 'fm' },
-  { name: 'قائد القطيع', xp: 1000, an: '🐺', snd: 'cGorilla' },
-  { name: 'زعيم القبيلة', xp: 1300, an: '🦍', snd: 'cGorilla' },
-  { name: 'شيخ الأدغال', xp: 1600, an: '🐘', snd: 'cElephant', gift: 'gt6' },
-  { name: 'حاكم الغابة', xp: 2000, an: '🐯', snd: 'cGorilla' },
-  { name: 'ملك الغابة', xp: 2500, an: '🦁', snd: 'cGorilla', crown: true },
+  { name: 'تايه', xp: 400, an: '🐣', snd: 'parrotTap' },
+  { name: 'كشّاف', xp: 700, an: '🐿️', snd: 'monkeyTap' },
+  { name: 'متعقّب', xp: 1100, an: '🦊', snd: 'monkeyTap' },
+  { name: 'صياد', xp: 1600, an: '🐆', snd: 'cGorilla' },
+  { name: 'حارس الشجرة', xp: 2200, an: '🦉', snd: 'cOwl', gift: 'fm' },
+  { name: 'قائد القطيع', xp: 2800, an: '🐺', snd: 'cGorilla' },
+  { name: 'زعيم القبيلة', xp: 3500, an: '🦍', snd: 'cGorilla' },
+  { name: 'شيخ الأدغال', xp: 4300, an: '🐘', snd: 'cElephant', gift: 'gt3' },
+  { name: 'حاكم الغابة', xp: 5200, an: '🐯', snd: 'cGorilla' },
+  { name: 'ملك الغابة', xp: 6500, an: '🦁', snd: 'cGorilla', crown: true },
 ];
 export const MAX_LVL = RANKS.length * 5;
 export function level(xp = P.xp) {

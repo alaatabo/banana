@@ -3,8 +3,8 @@
 export const CHARS = {
   girl: { name: 'البنت', price: 0, dances: ['girl', 'girl2'] },
   boy: { name: 'الولد', price: 0, dances: ['boy'] },
-  monkey: { name: 'القرد الروش', price: 2000, dances: ['monkey'] },
-  star: { name: 'الماجيكو', price: 6000, dances: ['star'], legend: true, wide: true },
+  monkey: { name: 'القرد الروش', price: 9000, dances: ['monkey'] },
+  star: { name: 'الماجيكو', price: 30000, dances: ['star'], legend: true, wide: true },
   // won only by beating the secret stage of Banana's Journey; never sold
   king: { name: 'ملك الغابة الحقيقي', price: 0, dances: ['king'], legend: true, exclusive: true, sound: 'chars/king-dance.mp3', rate: 1, noCrowd: true },
 };
@@ -81,8 +81,17 @@ export function nextBotAvatar(used = []) {
 // centred on its hole; k is its size compared with the picture.
 export const FRAMES = {
   fb: { name: 'إطار الموزة', price: 0, src: 'gifts/frame-banana.webp', k: 2.69 },
-  fm: { name: 'إطار القرد', price: 800, src: 'gifts/frame-monkey.webp', k: 1.99 },
-  fvc: { name: 'Vice City', price: 1500, src: 'gifts/frame-vc.webp', k: 1.46, set: 'vc' },
+  fm: { name: 'إطار القرد', price: 4000, src: 'gifts/frame-monkey.webp', k: 1.99 },
+  fvc: { name: 'Vice City', price: 7000, src: 'gifts/frame-vc.webp', k: 1.46, set: 'vc' },
+  fjg: { name: 'الغابة', price: 0, src: 'gifts/frame-jungle.webp', k: 1.308, story: 0 },
+  frv: { name: 'النهر', price: 0, src: 'gifts/frame-river.webp', k: 1.559, story: 1 },
+  fph: { name: 'الفراعنة', price: 0, src: 'gifts/frame-pharaoh.webp', k: 1.451, story: 2 },
+  fic: { name: 'الجليد', price: 0, src: 'gifts/frame-ice.webp', k: 1.448, story: 3 },
+  fst: { name: 'الملعب', price: 0, src: 'gifts/frame-stadium.webp', k: 1.413, story: 4 },
+  fcv: { name: 'الكهف', price: 0, src: 'gifts/frame-cave.webp', k: 1.286, story: 5 },
+  ffl: { name: 'الفلامنجو', price: 0, src: 'gifts/frame-flamingo.webp', k: 1.28, story: 6 },
+  fvo: { name: 'البركان', price: 0, src: 'gifts/frame-volcano.webp', k: 1.409, story: 7 },
+  fol: { name: 'بلاد الزيتون', price: 0, src: 'gifts/frame-olive.webp', k: 1.606, story: 8 },
 };
 export function frameHTML(fr) {
   const f = FRAMES[fr];

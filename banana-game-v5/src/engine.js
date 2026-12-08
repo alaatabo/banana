@@ -35,7 +35,7 @@ export const DECK_COUNTS = {
 export const BEGINNER_OUT = ['guard', 'choose', 'copy', 'tornado', 'curse', 'extra', 'freeze', 'n20'];
 
 export const REVEAL_MS = 3000;
-export const GOLDEN_MS = 5000;
+export const GOLDEN_MS = REVEAL_MS; // the golden card reveals like the 15
 export const ROUNDS = 5;
 // Default plan: rounds 1-3 normal, 4 doubled, 5 blind.
 // A round kind mixes up to three choices, joined with '+':
@@ -217,6 +217,12 @@ export function roundType(state) {
 function startRound(state) {
   if (state.tiebreak === 0) state.round++;
   state.deck = shuffle(state, Object.keys(state.cards));
+  // the tutorial lays the cards in a set order (first card listed = first card dealt)
+  if (state.mods.rig && state.round === 1 && !state.tiebreak) {
+    const top = [];
+    for (const nm of state.mods.rig) { const i = state.deck.findIndex((id) => state.cards[id] === nm); if (i >= 0) top.push(state.deck.splice(i, 1)[0]); }
+    state.deck = state.deck.concat(top.reverse());
+  }
   state.discard = [];
   state.limbo = [];
   state.stack = [];
@@ -230,7 +236,7 @@ function startRound(state) {
   const view = parseKind(roundType(state)).view;
   const blind = view === 'blind';
   if (!blind) toFloor(state, state.deck.pop());
-  state.startIdx = state.startIdx < 0 ? rint(state, state.players.length) : (state.startIdx + 1) % state.players.length;
+  state.startIdx = state.startIdx < 0 ? (state.mods.first != null ? state.mods.first : rint(state, state.players.length)) : (state.startIdx + 1) % state.players.length;
   emit(state, { type: 'roundStart', to: 'all', round: state.round, kind: roundType(state), tiebreak: state.tiebreak });
   state.current = null;
   if (!blind) {

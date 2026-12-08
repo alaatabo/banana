@@ -3,7 +3,7 @@
 // (1 -> 7), harder kinds (blind, double…), smarter robots, shorter turns, and a
 // stricter goal to pass (late stages: win without losing a single round).
 // Stars: ★ pass the stage · ★★ and ★★★ two extra challenges of that stage.
-import { prof, save, level, RANKS } from './profile.js?v=71';
+import { prof, save, level, RANKS, itemById } from './profile.js?v=72';
 
 export const PER_WORLD = 100, PER_CHAPTER = 10;
 export const WORLDS = [
@@ -257,13 +257,27 @@ export function worldLock(w) {
 export const secretReady = (g) => WORLDS.length >= (g + 1) * 10 && Array.from({ length: 10 }, (_, k) => g * 10 + k).every((w) => worldDone(w));
 export const stageOpen = (w, s) => (w === 'k' ? secretReady(s) : !worldLock(w) && (s === 0 || starsOf(w, s - 1) > 0));
 
+// The world's own things: its frame at the chapter boss in the middle (stage 50),
+// its table and its card base at the world boss (stage 100). Not sold in the store.
+const REWARDS = [['fjg', 'tjg', 'bjg'], ['frv', 'gt6', 'brv'], ['fph', 'tph', 'bpha'], ['fic', 'gt4', 'bice'], ['fst', 'tst', 'bball'], ['fcv', 'tcv', 'bcv'], ['ffl', 'tfl', 'bfl'], ['fvo', 'tvo', 'bvo'], ['fol', 'tol', 'bol'], ['fvc', 'tvc', 'bvc']];
+export const MID_STAGE = 49;
+export const worldRewards = (w) => (REWARDS[w] || []).filter((id) => itemById(id));
+export function rewardsAt(w, s) {
+  const R = REWARDS[w];
+  if (!R || w === 'k') return [];
+  if (s === MID_STAGE) return [R[0]];
+  if (s === PER_WORLD - 1) return [R[1], R[2]];
+  return [];
+}
+export const rewardStage = (id) => { for (let w = 0; w < REWARDS.length; w++) { const i = REWARDS[w].indexOf(id); if (i >= 0) return { w, s: i ? PER_WORLD - 1 : MID_STAGE }; } return null; };
+
 // A finished stage: which stars it earned, and the rewards.
 export function finishStage(w, s, m) {
   const st = stage(w, s);
   const passed = goalMet(st.pass, m) && (!st.req || goalMet(st.req, m));
   const got = passed ? 1 + (goalMet(st.goals[0], m) ? 1 : 0) + (goalMet(st.goals[1], m) ? 1 : 0) : 0;
   const before = starsOf(w, s);
-  const out = { passed, stars: got, marks: [passed, passed && goalMet(st.goals[0], m), passed && goalMet(st.goals[1], m)], best: Math.max(before, got), coins: 0, gift: null, first: false, worldFull: false };
+  const out = { passed, stars: got, marks: [passed, passed && goalMet(st.goals[0], m), passed && goalMet(st.goals[1], m)], best: Math.max(before, got), coins: 0, gifts: [], first: false, worldFull: false };
   if (!passed) return out;
   const P = prof(), tier = w === 'k' ? 12 : w + 1;
   if (!before && w === 'k') {
@@ -274,11 +288,8 @@ export function finishStage(w, s, m) {
     out.first = true;
     out.coins += 10 + 2 * tier;
     if (st.chBoss) out.coins += 50 + 10 * tier;
-    if (st.wBoss) {
-      out.coins += 400 + 60 * tier;
-      const g = WORLDS[w].gift;
-      if (g && !P.owned[g]) { P.owned[g] = true; out.gift = g; }
-    }
+    if (st.wBoss) out.coins += 400 + 60 * tier;
+    for (const g of rewardsAt(w, s)) if (!P.owned[g]) { P.owned[g] = true; out.gifts.push(g); }
   }
   if (got > before) { out.coins += 5 * (got - before); setStars(w, s, got); }
   if (w !== 'k' && !S().full.includes(w) && worldStars(w) >= PER_WORLD * 3) { S().full.push(w); out.worldFull = true; out.coins += WORLD_STARS_COINS; }

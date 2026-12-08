@@ -1,7 +1,7 @@
 // What one player did in one match. Both the game (missions, story goals) and
 // the simulation that measures how common each move is use this, so they count
 // the same way.
-import { CARD_INFO } from './cards.js?v=71';
+import { CARD_INFO } from './cards.js?v=72';
 
 export const newMx = () => ({
   roundsWon: 0, bananaWin: 0, bananaCalls: 0, cmds: 0, snapOk: 0, snapBad: 0, peekOther: 0, peekOwn: 0, n1520: 0,

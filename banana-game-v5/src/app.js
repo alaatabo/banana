@@ -1,21 +1,22 @@
-import { learnHTML, LEARN } from './learn.js?v=71';
-import { pickBotNames } from './bot.js?v=71';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=71';
-import { onSecretTap, unlockAll } from './secret.js?v=71';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=71';
-import { wakeDances, preloadDance } from './dance.js?v=71';
-import * as PF from './profile.js?v=71';
-import * as ST from './story.js?v=71';
-import { newMx, tally } from './tally.js?v=71';
-import { Host } from './host.js?v=71';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=71';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=71';
-import * as Net from './net.js?v=71';
-import { isLocalOnly } from './store.js?v=71';
-import * as FX from './fx.js?v=71';
+import { learnHTML, LEARN } from './learn.js?v=72';
+import { pickBotNames } from './bot.js?v=72';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=72';
+import { onSecretTap, unlockAll } from './secret.js?v=72';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=72';
+import { wakeDances, preloadDance } from './dance.js?v=72';
+import * as PF from './profile.js?v=72';
+import * as ST from './story.js?v=72';
+import { newMx, tally } from './tally.js?v=72';
+import { Host } from './host.js?v=72';
+import { TutorialHost } from './tutorial.js?v=72';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=72';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=72';
+import * as Net from './net.js?v=72';
+import { isLocalOnly } from './store.js?v=72';
+import * as FX from './fx.js?v=72';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٧ ديسمبر ٢٠٢٦ (٣)';
+const APP_DATE = '٨ ديسمبر ٢٠٢٦';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -554,13 +555,6 @@ function animate(events, B, A, oldView) {
         });
         break;
       case 'effect':
-        if (e.card === 'golden') FX.enqueue(async () => {
-          const h = hand(e.pid); if (!h) return;
-          const z = CH(), f = frontOf(h, z), g = FX.sprite('gold1', z);
-          sfx('cGolden'); await FX.pop(g, f);
-          const tk = FX.flicker(g, 'gold1', 'gold2');
-          await FX.wait(4800); clearInterval(tk); FX.vanish(g, f);
-        });
         if (e.card === 'extra') FX.enqueue(async () => {
           // the octopus pops out of the deck, takes two cards and lays them in front
           // of the player, where he plays them from; then it goes and they stay
@@ -642,16 +636,19 @@ function animate(events, B, A, oldView) {
         const nf = e._nf;
         if (nf) {
           const ids = e.items.map((it) => it.slotId).filter((id) => A[id]);
-          if (nf.card === 'n15') FX.enqueue(async () => {
-            // 15: the chameleon runs onto the hand and every card turns over at once
+          if (nf.card === 'n15' || nf.card === 'golden') FX.enqueue(async () => {
+            // 15 (and the golden card, same show and same timing): the animal runs onto
+            // the hand and every card turns over at once
             if (!ids.length) return release(e.items.map((it) => it.slotId), e);
-            const z = CH() * 0.95, d = C(B.discard || A.discard || A[ids[0]]), ch = FX.sprite('chameleon', z);
+            const gold = nf.card === 'golden';
+            const z = CH() * 0.95, d = C(B.discard || A.discard || A[ids[0]]), ch = FX.sprite(gold ? 'gold1' : 'chameleon', z);
             const mid = A[ids[Math.floor((ids.length - 1) / 2)]], to = { x: C(mid).x, y: C(mid).y - mid.height * 0.1 };
-            sfx('cChameleon'); await FX.pop(ch, d);
+            sfx(gold ? 'cGolden' : 'cChameleon'); await FX.pop(ch, d);
             ch.dataset.flip = to.x > d.x ? '1' : '';
+            const tk = gold ? FX.flicker(ch, 'gold1', 'gold2') : 0;
             await FX.walk(ch, d, to, 700);
             release(ids, e); for (const id of ids) FX.sparks(C(A[id]), 8, 30);
-            await FX.wait(700); FX.vanish(ch, to);
+            await FX.wait(700); if (tk) clearInterval(tk); FX.vanish(ch, to);
           });
           else FX.enqueue(async () => {
             // 5 / 6: the peacock walks to the card and fans its tail as the card turns over
@@ -714,13 +711,13 @@ function handleEvent(e) {
   const n = (pid) => pname(pid);
   const now = Date.now();
   // a number card's power: its animal shows the result (see animate)
-  if (e.type === 'effect') { ui.numFx = NUM_FX.has(e.card) ? { card: e.card, pid: e.pid } : null; if (e.card === 'extra') { ui.xReady = false; setTimeout(() => { if (ui.xReady === false) { ui.xReady = true; render(); } }, 9000); } }
+  if (e.type === 'effect') { ui.numFx = NUM_FX.has(e.card) || e.card === 'golden' ? { card: e.card, pid: e.pid } : null; if (e.card === 'extra') { ui.xReady = false; setTimeout(() => { if (ui.xReady === false) { ui.xReady = true; render(); } }, 9000); } }
   // Each event is tagged with the number card it belongs to right here, in order,
   // because later events of the same batch may already end the turn.
   const nfx = ui.numFx;
   if (nfx && e.type === 'peeked' && ['n7', 'n8', 'n9', 'n10'].includes(nfx.card) && nfx.pid === e.pid) { e._nf = nfx; ui.numFx = null; ui.numHold = { slot: e.slotId, tag: e }; }
   if (nfx && e.type === 'shuffled' && nfx.card === 'n20' && nfx.pid === e.pid) { e._nf = nfx; ui.numFx = null; }
-  if (nfx && e.type === 'reveal' && ['n5', 'n6', 'n15'].includes(nfx.card) && e.items.length && e.items.every((it) => it.owner === nfx.pid)) { e._nf = nfx; ui.numFx = null; }
+  if (nfx && e.type === 'reveal' && ['n5', 'n6', 'n15', 'golden'].includes(nfx.card) && e.items.length && e.items.every((it) => it.owner === nfx.pid)) { e._nf = nfx; ui.numFx = null; }
   if (e.type === 'discarded' || e.type === 'roundStart' || e.type === 'roundEnd') { ui.numFx = null; ui.numHold = null; }
   // a cursed card is gone for good: it never shows again in its old slot
   if (e.type === 'replaced') delete ui.reveals[e.slotId];
@@ -807,6 +804,38 @@ function startBots() {
   host.subscribe('me', onUpdate);
 }
 
+// ------------------------------------------------------------ how to play: a guided game
+function startTutorial() {
+  const host = new TutorialHost({ me: { id: 'me', name: ui.name || 'أنا', av: myAvatar(), fr: myFrame() }, botDelay: /fast/.test(location.search) ? 40 : 900 });
+  ui.tutorial = host; ui.story = null; ui.sheet = null; ui.me = 'me';
+  ui.conn = { act: (a) => { const r = host.tryAct(a); if (!r.ok) tutNudge(); return r; }, leave: () => host.destroy(), isHost: true, host, local: true };
+  ui.screen = 'game';
+  ui.view = null; ui.reveals = {}; ui.logs = []; ui.gameOver = null; ui.lastRoundEnd = null; resetUpdates();
+  host.subscribe('me', onUpdate);
+}
+function tutNudge() {
+  ui.sel = {};
+  const b = $app.querySelector('.tut-coach');
+  if (b) { b.classList.remove('nudge'); void b.offsetWidth; b.classList.add('nudge'); }
+  render();
+}
+function tutHTML() {
+  const h = ui.tutorial;
+  if (!h || updQ.length || ui.gameOver) return '';
+  const c = h.coach();
+  if (!c) return '';
+  return `<div class="tut-coach ${c.ok ? 'ok' : ''}" role="status"><img class="tut-parrot" src="cards/ui/parrot.webp" alt="" draggable="false"><div class="tut-bub"><p>${c.text}</p>${c.ok ? '<button class="plank gold mini" data-ui="tut-ok">تمام 👍</button>' : ''}</div></div>`;
+}
+function tutHighlight() {
+  const h = ui.tutorial;
+  if (!h || updQ.length) return;
+  const c = h.coach();
+  if (!c || c.ok || !c.hl) return;
+  const sel = typeof c.hl === 'function' ? c.hl(ui.sel || {}) : c.hl;
+  const el = $app.querySelector(sel);
+  if (el) el.classList.add('tut-hl');
+}
+
 // ------------------------------------------------------------ story mode
 function startStory(w, i) {
   const st = ST.stage(w, i), W = ST.worldOf(w, i), boss = ST.bossOf(st);
@@ -839,7 +868,7 @@ function storyOverHTML() {
   const nextOk = r.passed && r.w !== 'k' && (r.i < ST.PER_WORLD - 1 || (r.w + 1 < ST.WORLDS.length && !ST.worldLock(r.w + 1)));
   const lines = [];
   if (r.coins) lines.push(`<div class="pr-pay">${COIN}+${fmtN(r.coins)}</div>`);
-  if (r.gift) lines.push(`<div class="pr-gift">🎁 هدية العالم: <b>${esc(PF.itemById(r.gift).name)}</b></div>`);
+  for (const g of r.gifts || []) { const it = PF.itemById(g); lines.push(`<div class="pr-gift">🎁 ${({ frame: 'إطار', table: 'ترابيزة', base: 'قاعدة كروت' })[it.kind] || 'هدية'} ${esc(it.name)} بقى بتاعك!</div>`); }
   if (r.prizeChar) lines.push(`<div class="pr-gift big">👑 كسبت الشخصية الحصرية <b>${esc(CHARS[r.prizeChar].name)}</b>! البسها من البروفايل</div>`);
   if (r.worldFull) lines.push(`<div class="pr-gift">🌟 جمعت كل نجوم ${esc(W.name)}! +${fmtN(ST.WORLD_STARS_COINS)}</div>`);
   const talk = st.wBoss ? `<div class="st-talk"><b>${esc(boss)}:</b> ${esc(r.passed ? W.boss.bye : 'هاهاها! ارجع اتمرّن وتعالى تاني.')}</div>` : boss && !r.passed ? `<div class="st-talk"><b>${esc(boss)}:</b> مش النهارده يا صاحبي.</div>` : '';
@@ -866,13 +895,22 @@ function renderStory() {
   if (ui.storyW != null) return renderStoryWorld(ui.storyW);
   const total = ST.totalStars();
   // each world is its banner picture: dark with a "?" until it opens, then its boss shows up
+  // where the two white bars sit on each world's picture: [top, bottom, left, right] in %
+  const WB_POS = [
+    [[54.4, 67.9, 44, 73], [83.5, 96.6, 45, 95]], [[52.5, 68, 3, 28], [83.3, 96.6, 2, 60]],
+    [[54, 67.4, 44, 72], [83, 96.4, 45, 92]], [[54.6, 69.6, 3, 28], [84.5, 97, 2, 46]],
+    [[44.3, 59.9, 47, 72], [73.3, 84.5, 48, 92]], [[57.3, 69.8, 3, 28], [84.1, 96.6, 2, 45]],
+    [[52, 64.5, 45, 73], [79.7, 92, 46, 92]], [[57, 69.6, 3, 28], [84, 94.7, 2, 30]],
+    [[46.2, 57.1, 47, 72], [69.7, 80.5, 50, 92]], [[55.8, 68.8, 3, 28], [83.8, 96.7, 2, 50]],
+  ];
+  const at = ([t, b, l, r]) => `top:${t}%;height:${(b - t).toFixed(1)}%;left:${l}%;width:${r - l}%`;
   const banner = (w) => {
     const W = ST.WORLDS[w], lock = ST.worldLock(w), done = ST.worldCleared(w);
     const img = lock && w > 0 ? `cards/worlds/w${w}-lock.webp` : `cards/worlds/w${w}.webp`;
     return `<button class="wb ${lock ? 'lock' : ''}" ${lock ? 'disabled' : `data-sw="${w}"`} aria-label="${esc(W.name)}">
       <img src="${img}" alt="" draggable="false">
-      <span class="wb-stars">${fmtN(ST.worldStars(w))} / ${fmtN(ST.PER_WORLD * 3)}</span>
-      <span class="wb-sub">${lock ? `🔒 ${esc(lock)}` : done >= ST.PER_WORLD ? 'خلّصته كله ✓' : `${fmtN(done)} / ${fmtN(ST.PER_WORLD)} مرحلة`}</span>
+      <span class="wb-stars" style="${at((WB_POS[w] || WB_POS[0])[0])}">${fmtN(ST.worldStars(w))} / ${fmtN(ST.PER_WORLD * 3)}</span>
+      <span class="wb-sub" style="${at((WB_POS[w] || WB_POS[0])[1])}">${lock ? `🔒 ${esc(lock)}` : done >= ST.PER_WORLD ? 'خلّصته كله ✓' : `${fmtN(done)} / ${fmtN(ST.PER_WORLD)} مرحلة`}</span>
     </button>`;
   };
   const secret = (g) => {
@@ -917,7 +955,7 @@ function renderStoryWorld(w) {
     const st = ST.stage(w, i), open = ST.stageOpen(w, i), n = ST.starsOf(w, i), boss = ST.bossOf(st), img = ST.bossImg(st);
     const cls = `mp-n ${open ? '' : 'lock'} ${n ? 'done' : ''} ${i === cur && open && !n ? 'cur' : ''} ${st.wBoss ? 'wboss' : st.chBoss ? 'cboss' : ''}`;
     const face = st.wBoss ? (img ? `<img class="mp-full" src="chars/boss/${img}.webp" alt="">` : `<span class="mp-face">${avatarInner('bot2')}</span>`)
-      : st.chBoss ? `<span class="mp-face">${img ? `<img class="avf" src="chars/boss/${img}-head.webp" alt="">` : avatarInner('bot2')}</span>` : `<b>${fmtN(i + 1)}</b>`;
+      : st.chBoss ? `<span class="mp-face">${img ? `<img class="avf" src="chars/boss/${img}-head.webp" alt="">` : avatarInner('bot2')}</span>` : `<img class="mp-disc" src="cards/ui/btn/quests.webp" alt="" draggable="false"><b>${fmtN(i + 1)}</b>`;
     const tag = boss ? `<span class="mp-name">${esc(boss)}</span>` : '';
     const sign = i % ST.PER_CHAPTER === 0 ? `<span class="mp-ch" style="left:${x > 50 ? x - 30 : x + 30}%;top:${y}px">الفصل ${fmtN(i / ST.PER_CHAPTER + 1)}</span>` : '';
     return `${sign}<button class="${cls}" ${open ? `data-stg="${w}|${i}"` : 'disabled'} style="left:${x}%;top:${y}px">${face}${starsWon(n)}${tag}</button>`;
@@ -938,6 +976,7 @@ function renderStoryWorld(w) {
       </svg>
       ${top}${start}${nodes}${pin}
     </div></div>
+    <button class="ic-btn quests-ic" data-stg="${w}|${Math.min(cur, N - 1)}" aria-label="مهام المرحلة الجاية"><img src="cards/ui/btn/quests.webp" alt="" draggable="false"></button>
     ${ui.sheet === 'stage' ? storyStageSheet() : inviteSheet()}
   </div>`;
   const sc = $app.querySelector('.smap-scroll');
@@ -947,6 +986,7 @@ function renderStoryWorld(w) {
 }
 
 function leaveGame() {
+  ui.tutorial = null;
   ui.story = null; ui.storyRes = null; ui.turnSecs = 0;
   if (ui.statusRoom) { ui.statusRoom = null; PF.setStatus(true, null); }
   const c = ui.conn;
@@ -966,26 +1006,36 @@ function render() {
   wakeDances($app);
 }
 // Promotion: the new rank's animal jumps in with its sound.
+// After the match: one full-screen celebration per new rank and per new title,
+// the badge (or the title) huge in the middle. Tap to go to the next one.
 function showPromo() {
   const E = ui.promoPending;
   ui.promoPending = null;
   if (!E) return;
-  const parts = [];
+  const slides = [];
+  const conf = () => Array.from({ length: 30 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${((i * 0.21) % 2.6).toFixed(2)}s;background:${['#ffd84d', '#ff4f8b', '#2aa2b1', '#7fe3a0', '#fff3cf'][i % 5]}"></i>`).join('');
   if (E.rankUp >= 0) {
-    const R = PF.RANKS[E.rankUp], old = PF.RANKS[E.rankUp - 1];
-    parts.push(`<div class="pr-anim"><span class="pr-old">${old ? rankBadge(E.rankUp - 1, 1) : ''}</span><span class="pr-new">${rankBadge(E.rankUp, 1, true)}</span></div>
-      <div class="pr-t">اترقّيت لـ<br><b>${esc(R.name)}</b></div><div class="pr-pay">${COIN}+${fmtN(PF.rankPay(E.rankUp) + PF.levelPay(E.rankUp))}</div>`);
-    setTimeout(() => sfx(R.snd), 500);
+    const R = PF.RANKS[E.rankUp];
+    const gift = R.gift && E.gifts.includes(R.gift) ? `<div class="cb-gift">🎁 هدية الرتبة: <b>${esc(PF.itemById(R.gift).name)}</b></div>` : '';
+    slides.push({ snd: R.snd, html: `<div class="cb-k">رتبة جديدة!</div><div class="cb-big rank"><img src="cards/ui/ranks/r${E.rankUp}.webp" alt="" draggable="false"></div><div class="cb-name">${esc(R.name)}</div><div class="cb-pay">${COIN}+${fmtN(PF.rankPay(E.rankUp) + PF.levelPay(E.rankUp))}</div>${gift}` });
   }
-  for (const g of E.gifts) { const it = PF.itemById(g); parts.push(`<div class="pr-gift">🎁 هدية الرتبة: <b>${esc(it.name)}</b></div>`); }
-  for (const t of E.newTitles) parts.push(`<div class="pr-gift">🏅 لقب جديد: <b>${esc(t)}</b> — البسه من البروفايل</div>`);
-  if (!parts.length) return;
+  for (const g of E.gifts) if (!(E.rankUp >= 0 && PF.RANKS[E.rankUp].gift === g)) { const it = PF.itemById(g); slides.push({ html: `<div class="cb-k">هدية!</div><div class="cb-big gift">${shopPreview(it, true)}</div><div class="cb-name">${esc(it.name)}</div>` }); }
+  for (const t of E.newTitles) slides.push({ html: `<div class="cb-k">لقب جديد!</div><div class="cb-big title"><img src="cards/ui/star.webp" alt="" draggable="false"><span>🏅</span></div><div class="cb-name">${esc(t)}</div><div class="cb-sub">البسه من البروفايل عشان يظهر تحت اسمك</div>` });
+  if (!slides.length) return;
+  let k = 0;
   const d = document.createElement('div');
-  d.className = 'promo';
-  d.innerHTML = `<div class="pr-rays"></div><div class="woodboard pop pr-board"><div class="wb-body">${parts.join('')}<button class="plank gold">يلا!</button></div></div>`;
-  d.addEventListener('click', () => { d.classList.add('out'); setTimeout(() => d.remove(), 300); });
+  d.className = 'celeb';
+  const show = () => {
+    const S = slides[k];
+    d.innerHTML = `<div class="cb-rays"></div><div class="cb-conf">${conf()}</div><div class="cb-in">${S.html}<button class="plank gold">${k < slides.length - 1 ? 'التالي' : 'يلا!'}</button></div>`;
+    sfx(S.snd || 'gift');
+  };
+  d.addEventListener('click', () => {
+    if (++k < slides.length) return show();
+    d.classList.add('out'); setTimeout(() => d.remove(), 300);
+  });
+  show();
   document.body.appendChild(d);
-  if (E.rankUp < 0) sfx('gift');
 }
 // A rank's badge: its animal in a stone ring, with the five levels as little bananas.
 function rankBadge(r, sub, big) {
@@ -1074,7 +1124,8 @@ function jungleStage(interactive) {
 
 function screen(inner, { photo = false, cls = '' } = {}) {
   if (photo) return `<div class="screen photo home2 ${cls}">${jungleStage(cls === 'home')}<div class="screen-in">${inner}</div></div>`;
-  return `<div class="screen jungle"><div class="screen-in">${inner}</div></div>`;
+  const bg = ['bots', 'online', 'lobby'].includes(ui.screen) ? 'bg-play' : ui.screen === 'story' ? 'bg-story' : '';
+  return `<div class="screen jungle ${bg} ${cls}"><div class="screen-in">${inner}</div></div>`;
 }
 const backBtn = (to) => `<button class="round" data-go="${to}" aria-label="رجوع" style="align-self:flex-start">${ICON.back}</button>`;
 
@@ -1090,6 +1141,8 @@ function coinBurst(el, n) {
   d.style.left = r.left + r.width / 2 + 'px'; d.style.top = r.top + 'px';
   document.body.appendChild(d); setTimeout(() => d.remove(), 1400);
 }
+// The mission panels: bamboo for the daily missions, treasure map for the story missions.
+const panelSheet = (kind, title, body) => `<div class="sheet-bg wbg" data-close="1"><div class="pnl pnl-${kind} pop"><div class="pnl-t">${title}</div><div class="pnl-body">${body}</div></div></div>`;
 const woodSheet = (title, body) => `<div class="sheet-bg wbg" data-close="1"><div class="woodboard pop"><div class="wb-title">${title}</div><div class="wb-body">${body}</div></div></div>`;
 
 function homeSheet() {
@@ -1133,7 +1186,7 @@ function goalsSheet() {
   }
   const M = PF.missions();
   const daily = M.list.map((x) => { const def = PF.MISSIONS.find((d) => d.id === x.id); return `<div class="ms-row ${x.got || x.done ? 'got' : ''}"><div class="ms-t"><b>${esc(def.text)}</b><div class="xpbar"><i style="width:${(x.n / def.goal) * 100}%"></i></div><small>${fmtN(x.n)} من ${fmtN(def.goal)}${x.done && !x.got ? ' · استلمها من الرئيسية' : ''}</small></div><span class="ms-pay">${COIN}${fmtN(PF.MISSION_PAY[def.tier])}</span></div>`; }).join('');
-  return woodSheet('المهام', `<div class="parch ms-list">${story}<h4 class="gs-h">مهام النهارده</h4>${daily}<p class="wb-hint">مهام النهارده بتتحسب لما الماتش يخلص.</p></div><button class="plank cream" data-close="1">رجوع للماتش</button>`);
+  return panelSheet(ui.story ? 'quests' : 'daily', ui.story ? 'مهام المرحلة' : 'المهام', `<div class="ms-list">${story}<h4 class="gs-h">مهام النهارده</h4>${daily}<p class="pnl-hint">مهام النهارده بتتحسب لما الماتش يخلص.</p></div><button class="plank cream" data-close="1">رجوع للماتش</button>`);
 }
 function missionsSheet() {
   const M = PF.missions();
@@ -1142,7 +1195,7 @@ function missionsSheet() {
     const act = m.got ? '<span class="ms-ok">✓</span>' : m.done ? `<button class="mini-btn gold" data-mc="${i}">استلم</button>` : !M.rerolled ? `<button class="mini-btn" data-mr="${i}" aria-label="غيّر المهمة">↻</button>` : '';
     return `<div class="ms-row ${m.got ? 'got' : ''}"><div class="ms-t"><b>${esc(def.text)}</b><div class="xpbar"><i style="width:${(m.n / def.goal) * 100}%"></i></div><small>${fmtN(m.n)} من ${fmtN(def.goal)}</small></div><span class="ms-pay">${COIN}${fmtN(pay)}</span>${act}</div>`;
   }).join('');
-  return woodSheet('مهام النهارده', `<div class="parch ms-list">${rows}<p class="wb-hint">${M.rerolled ? 'المهام بتتغير كل يوم الساعة ١٢ بالليل.' : 'تقدر تغيّر مهمة واحدة ببلاش ↻'}</p></div><button class="plank cream" data-close="1">تمام</button>`);
+  return panelSheet('daily', 'مهام النهارده', `<div class="ms-list">${rows}<p class="pnl-hint">${M.rerolled ? 'المهام بتتغير كل يوم الساعة ١٢ بالليل.' : 'تقدر تغيّر مهمة واحدة ببلاش ↻'}</p></div><button class="plank cream" data-close="1">تمام</button>`);
 }
 
 const itemWorn = (it) => ({ char: myAvatar(), frame: myFrame(), table: myTable(), cards: PF.myCardSkin(), base: PF.myBase() }[it.kind] === it.id);
@@ -1157,8 +1210,8 @@ function shopPreview(it, big) {
 function shopItemHTML(it) {
   const own = PF.owns(it.id), worn = own && it.kind !== 'pack' && itemWorn(it);
   const cost = PF.priceOf(it);
-  const st = it.kind === 'pack' ? (own ? 'معاك كلها ✓' : `${COIN}${fmtN(cost)}`) : worn ? 'لابسه ✓' : own ? (PF.isTrial(it.id) ? 'هدية ٢٤ ساعة' : 'معاك') : it.exclusive ? '🔒 من المرحلة السرية' : `${COIN}${fmtN(it.price)}`;
-  const tag = it.exclusive ? '<span class="lg-tag excl">حصري</span>' : it.kind === 'char' && isLegend(it.id) ? '<span class="lg-tag">أسطوري</span>' : it.soon ? '<span class="lg-tag soon">لسه بتكمل</span>' : it.kind === 'pack' && !own ? `<span class="lg-tag save">وفّر ${fmtN(it.full - it.price)}</span>` : '';
+  const st = it.kind === 'pack' ? (own ? 'معاك كلها ✓' : `${COIN}${fmtN(cost)}`) : worn ? 'لابسه ✓' : own ? (PF.isTrial(it.id) ? 'هدية ٢٤ ساعة' : 'معاك') : it.exclusive ? '🔒 من المرحلة السرية' : it.story != null ? '<i class="earn">اكسبها في رحلة الموزة</i>' : `${COIN}${fmtN(it.price)}`;
+  const tag = it.story != null && !own ? '<span class="lg-tag story">🗺️</span>' : it.exclusive ? '<span class="lg-tag excl">حصري</span>' : it.kind === 'char' && isLegend(it.id) ? '<span class="lg-tag">أسطوري</span>' : it.soon ? '<span class="lg-tag soon">لسه بتكمل</span>' : it.kind === 'pack' && !own ? `<span class="lg-tag save">وفّر ${fmtN(it.full - it.price)}</span>` : '';
   const was = it.kind === 'pack' && !own ? `<s class="was">${fmtN(it.full)}</s>` : '';
   return `<button class="shop-it k-${it.kind} ${worn ? 'on' : ''} ${own ? 'own' : ''} ${it.kind === 'char' && isLegend(it.id) ? 'legend-it' : ''}" data-shop="${it.id}">${tag}${shopPreview(it)}<b>${esc(it.name)}</b>${was}<span class="pr">${st}</span></button>`;
 }
@@ -1175,6 +1228,15 @@ function wearToggle(it) {
 }
 // Big preview in the store: every card of a set, a card base with a card coming
 // and going on it, or a table with cards dealt on it.
+function storyEarnText(it) {
+  const at = ST.rewardStage(it.id), W = at && ST.WORLDS[at.w];
+  return W ? `اكسبها في رحلة الموزة: اهزم ${at.s === ST.MID_STAGE ? 'بوس المرحلة ٥٠' : 'بوس آخر العالم'} في عالم <b>${esc(W.name)}</b>` : 'اكسبها في رحلة الموزة';
+}
+function earnSheet() {
+  const it = PF.itemById(ui.earnId);
+  if (!it) return '';
+  return woodSheet(esc(it.name), `<div class="parch gift-body">${shopPreview(it, true)}<p class="gift-title">${esc(it.name)}</p><p>دي مش بتتباع بالموز.</p><p>${storyEarnText(it)}</p></div><div class="row"><button class="plank gold" data-go="story">روح رحلة الموزة</button><button class="plank cream" data-close="1">رجوع</button></div>`);
+}
 function exclSheet() {
   const c = CHARS[ui.exclId];
   return woodSheet('شخصية حصرية', `<div class="parch gift-body"><div class="excl-pic"><img src="chars/${ui.exclId}.webp" alt=""></div><p class="gift-title">${esc(c.name)}</p><p>الشخصية دي مش بتتباع بالموز. الطريقة الوحيدة إنك تاخدها: <b>تكسب المرحلة السرية في رحلة الموزة</b>.</p></div><button class="plank cream" data-close="1">رجوع</button>`);
@@ -1201,7 +1263,7 @@ function previewSheet() {
     const deal = ['back', 'n5', 'back', 'swap', 'back', 'n9', 'back', 'n0'];
     body = `<div class="pv-table" style="background-image:url('${it.src}')">${deal.map((n, k) => `<img class="pv-deal" style="--k:${k};--d:${(k * 0.45).toFixed(2)}s" src="${n === 'back' ? (sk.dir && sk.has.includes('back') ? sk.dir + '/back.webp' : 'cards/back.webp') : skinCard(sk, n)}" alt="" draggable="false">`).join('')}</div>`;
   }
-  const act = own ? `<button class="plank ${worn ? 'cream' : 'gold'}" data-ui="pv-wear">${worn ? 'لابسه ✓ (اقلعه)' : 'البسه'}</button>` : `<button class="plank gold" data-ui="pv-buy">اشتري · ${fmtN(PF.priceOf(it))} موزة</button>`;
+  const act = own ? `<button class="plank ${worn ? 'cream' : 'gold'}" data-ui="pv-wear">${worn ? 'لابسه ✓ (اقلعه)' : 'البسه'}</button>` : it.story != null ? `<p class="story-earn">${storyEarnText(it)}</p>` : `<button class="plank gold" data-ui="pv-buy">اشتري · ${fmtN(PF.priceOf(it))} موزة</button>`;
   return woodSheet(esc(it.name), `<div class="parch pv-body">${body}</div><div class="row">${act}<button class="plank cream" data-close="1">رجوع</button></div>`);
 }
 function shopTap(id) {
@@ -1209,6 +1271,7 @@ function shopTap(id) {
   if (!it) return;
   if (['cards', 'base', 'table'].includes(it.kind)) { ui.pvId = id; ui.pvCard = null; ui.sheet = 'pv'; return render(); }
   if (it.exclusive && !PF.owns(id)) { ui.sheet = 'excl'; ui.exclId = id; return render(); }
+  if (it.story != null && !PF.owns(id)) { ui.sheet = 'earn'; ui.earnId = id; return render(); }
   if (PF.owns(id)) {
     if (it.kind === 'pack') return;
     if (it.kind === 'frame' && myFrame() === id) PF.equip('frame', null);
@@ -1251,7 +1314,7 @@ function renderStore() {
     <div class="store-title"><span>المتجر</span></div>
     <div class="st-tabs">${PF_TABS.map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-stab="${k}">${n}</button>`).join('')}</div>
     <div class="shop-grid ${tab}">${items.map(shopItemHTML).join('')}</div>
-    ${ui.sheet === 'buy' ? buySheet() : ui.sheet === 'pv' ? previewSheet() : ui.sheet === 'excl' ? exclSheet() : inviteSheet()}`);
+    ${ui.sheet === 'buy' ? buySheet() : ui.sheet === 'pv' ? previewSheet() : ui.sheet === 'excl' ? exclSheet() : ui.sheet === 'earn' ? earnSheet() : inviteSheet()}`);
 }
 function renderProfile() {
   const P = PF.prof(), L = PF.level(), au = PF.auth, tab = ui.ptab || 'char';
@@ -1275,7 +1338,7 @@ function renderProfile() {
     <div class="seg pf-tabs five">${PF_TABS.filter(([k]) => k !== 'pack').map(([k, n]) => `<button class="${tab === k ? 'on' : ''}" data-ptab="${k}">${n}</button>`).join('')}</div>
     <div class="shop-grid ${tab}">${items.map(shopItemHTML).join('')}</div>
     <button class="plank gold" data-go="store">روح المتجر</button>
-    ${ui.sheet === 'buy' ? buySheet() : ui.sheet === 'pv' ? previewSheet() : ui.sheet === 'excl' ? exclSheet() : ui.sheet === 'ranks' ? ranksSheet() : ui.sheet === 'titles' ? titlesSheet() : inviteSheet()}`);
+    ${ui.sheet === 'buy' ? buySheet() : ui.sheet === 'pv' ? previewSheet() : ui.sheet === 'excl' ? exclSheet() : ui.sheet === 'earn' ? earnSheet() : ui.sheet === 'ranks' ? ranksSheet() : ui.sheet === 'titles' ? titlesSheet() : inviteSheet()}`);
 }
 
 function lastSeen(at) {
@@ -1325,6 +1388,7 @@ function countMatch(e) {
   switch (e.type) {
     case 'gameOver': {
       m.done = true;
+      if (ui.tutorial) { LS.set('tut', 1); LS.set('learned', 1); ui.earned = null; break; }
       const won = (e.winners || []).includes(me), online = !(ui.conn && ui.conn.local), team = !!(ui.view && ui.view.mode === 'team');
       ui.earned = PF.awardMatch({ ...m, matches: 1, won, online, teamMatch: team ? 1 : 0, winOnline: won && online ? 1 : 0, cleanWin: won && !m.snapBad ? 1 : 0, story: !!ui.story, xpBonus: ui.story ? 40 : 0 });
       if (ui.story) storyResult(won, m);
@@ -1366,11 +1430,14 @@ function renderHome() {
     <div class="spacer"></div>
     <div class="me-row"><div class="me-av"><button class="avatar pick-av ${myFrame() ? 'framed' : ''}" data-go="profile" aria-label="البروفايل بتاعك">${avatarInner(myAvatar())}${frameHTML(myFrame())}</button>${PF.prof().streak && PF.prof().streak.n >= 2 ? `<span class="me-fire">🔥${fmtN(PF.prof().streak.n)}</span>` : ''}</div>
     <div class="field" style="flex:1"><span class="ribbon wdy">اسمك في اللعبة</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك">${(() => { const L = PF.level(); return `<button class="me-rk" data-go="profile">${rankBadge(L.r)}<b>${esc(PF.rankLabel(L))}</b>${PF.myTitle() ? `<small>${esc(PF.myTitle())}</small>` : ''}</button>`; })()}</div></div>${homeSheet()}
-    <div class="home-row"><button class="plank mini-pl" data-sheet="missions">المهام${PF.missionsReady() ? `<i class="badge">${PF.missionsReady()}</i>` : ''}</button><button class="plank mini-pl" data-go="store">المتجر</button><button class="plank mini-pl" data-go="friends">الأصحاب${PF.friends.invites.length ? `<i class="badge">${PF.friends.invites.length}</i>` : ''}</button></div>
-    <button class="plank gold st-home" data-go="story">رحلة الموزة 🗺️</button>
-    <button class="plank wood" data-go="online">العب مع صحابك</button>
-    <button class="plank cheese" data-go="bots">العب ضد الروبوتات</button>
-    <button class="plank cream ${LS.get('learned') ? '' : 'pulse'}" data-go="rules">${LS.get('learned') ? 'ازاي ألعب؟' : 'أول مرة؟ اتعلم تلعب 🍌'}</button>
+    <div class="home-row"><button class="plank mini-pl" data-go="store">المتجر</button><button class="plank mini-pl" data-go="friends">الأصحاب${PF.friends.invites.length ? `<i class="badge">${PF.friends.invites.length}</i>` : ''}</button></div>
+    <div class="hm-btns">
+      <button class="hbtn hb-story" data-go="story"><img src="cards/ui/btn/story.webp" alt="" draggable="false"><span>رحلة الموزة</span></button>
+      <button class="hbtn hb-friends" data-go="online"><img src="cards/ui/btn/friends.webp" alt="" draggable="false"><span>العب مع صحابك</span></button>
+      <button class="hbtn hb-bots" data-go="bots"><img src="cards/ui/btn/bots.webp" alt="" draggable="false"><span>العب ضد الروبوتات</span></button>
+      <button class="hbtn hb-howto ${LS.get('learned') ? '' : 'pulse'}" data-ui="tutorial"><img src="cards/ui/btn/howto.webp" alt="" draggable="false"><span>${LS.get('learned') ? 'ازاي تلعب؟' : 'أول مرة؟ اتعلم تلعب'}</span></button>
+    </div>
+    <button class="ic-btn daily-ic" data-sheet="missions" aria-label="مهام النهارده"><img src="cards/ui/btn/daily.webp" alt="" draggable="false">${PF.missionsReady() ? `<i class="badge">${PF.missionsReady()}</i>` : ''}</button>
     <div class="ver">آخر تحديث: ${APP_DATE}</div>
     ${coinPill()}
     <button class="round snd-home" data-ui="sound" aria-label="${soundOn() ? 'اقفل الصوت' : 'شغّل الصوت'}">${soundOn() ? ICON.snd : ICON.mute}</button>`, { photo: true, cls: 'home' });
@@ -1624,6 +1691,14 @@ function tableSheet() {
     <div class="tb-grid">${TABLES.concat(PF.TABLE_GIFTS.filter((g) => PF.owns(g.id)).map((g) => [g.id, g.name || 'من المحل'])).map(([id, nm]) => `<button class="tb-opt ${id === cur ? 'on' : ''}" data-tb="${id}"><span style="background-image:url('${tableSrc(id)}')"></span><b>${nm}</b></button>`).join('')}</div>
     <button class="plank cream" data-close="1" style="width:100%;margin-top:12px">رجوع</button></div></div>`;
 }
+function basesSheet() {
+  const cur = PF.myBase(), sk = PF.CARD_SKINS[PF.myCardSkin()];
+  const list = Object.keys(PF.BASES).filter((id) => PF.owns(id));
+  return `<div class="sheet-bg" data-close="1"><div class="sheet"><h2>قاعدة الكروت</h2><p>القاعدة اللي الكروت بتقعد عليها في الترابيزة.</p>
+    <div class="tb-grid bs-grid">${list.map((id) => `<button class="tb-opt bs-opt ${id === cur ? 'on' : ''}" data-bs="${id}"><span class="shop-base b-${id}"><i></i><img src="${skinCard(sk, 'n7')}" alt="" draggable="false"></span><b>${esc(PF.BASES[id].name)}</b></button>`).join('')}</div>
+    ${list.length < 2 ? '<p class="wb-hint dark">اشتري قواعد من المتجر أو اكسبها في رحلة الموزة.</p>' : ''}
+    <button class="plank cream" data-close="1" style="width:100%;margin-top:12px">رجوع</button></div></div>`;
+}
 const PROPS = `<svg class="prop" style="left:22%;top:63%;transform:rotate(-14deg)" width="96" height="62" viewBox="0 0 110 70" aria-hidden="true"><path d="M8 40 C 20 62, 70 66, 100 34 C 104 30, 100 26, 96 28 C 70 48, 36 48, 16 32 C 10 28, 4 34, 8 40 Z" fill="#ffd84d" stroke="#2a1608" stroke-width="4" stroke-linejoin="round"/><path d="M14 22 C 26 44, 72 46, 98 16 C 102 12, 98 8, 94 10 C 70 30, 38 30, 20 14 C 14 10, 10 16, 14 22 Z" fill="#ffe680" stroke="#2a1608" stroke-width="4" stroke-linejoin="round"/><path d="M94 10 l8 -6 M96 28 l8 -4" stroke="#6d4c1d" stroke-width="5" stroke-linecap="round"/></svg>
 <svg class="prop" style="right:16%;top:9%;transform:rotate(10deg)" width="58" height="58" viewBox="0 0 74 74" aria-hidden="true"><circle cx="12" cy="34" r="10" fill="#a0612d" stroke="#2a1608" stroke-width="4"/><circle cx="62" cy="34" r="10" fill="#a0612d" stroke="#2a1608" stroke-width="4"/><circle cx="37" cy="36" r="27" fill="#a0612d" stroke="#2a1608" stroke-width="4"/><path d="M18 40 C 18 26, 30 22, 37 30 C 44 22, 56 26, 56 40 C 56 54, 46 60, 37 60 C 28 60, 18 54, 18 40 Z" fill="#f2c59a" stroke="#2a1608" stroke-width="3"/><circle cx="30" cy="36" r="3.4" fill="#2a1608"/><circle cx="44" cy="36" r="3.4" fill="#2a1608"/><path d="M30 48 q7 6 14 0" stroke="#2a1608" stroke-width="3" fill="none" stroke-linecap="round"/></svg>`;
 
@@ -1657,7 +1732,7 @@ function renderGame() {
     <span class="round-chip wood">الجولة ${v.round}/${planOf(v).length}${typeChip ? `<small>${typeChip}</small>` : ''}</span>
     <span class="row">
       <button class="round" data-sheet="scores" aria-label="السكور">${ICON.trophy}</button>
-      <button class="round" data-sheet="goals" aria-label="المهام">${ICON.goals}</button>
+      <button class="round ic-goals" data-sheet="goals" aria-label="المهام"><img src="cards/ui/btn/${ui.story ? 'quests' : 'daily'}.webp" alt="" draggable="false"></button>
       <button class="round" data-sheet="menu" aria-label="القائمة">${ICON.menu}</button>
     </span>
   </div>
@@ -1678,7 +1753,9 @@ function renderGame() {
   ${ui.bananaCall ? `<div class="banana-call"><div class="bc-rays"></div><img src="cards/ui/wordmark.webp" alt="بانانا!"><div class="bc-who">${esc(ui.bananaCall.pid === ui.me ? 'إنت قلت بانانا!' : pname(ui.bananaCall.pid) + ' قال بانانا!')}</div><div class="bc-sub">كل واحد ليه دور أخير</div></div>` : ''}
   ${ui.banner ? `<div class="banner"><span class="ink-text">${ui.banner}</span></div>` : ''}
   ${boardOrSheet()}
+  ${tutHTML()}
   </div>`;
+  tutHighlight();
   startTimerBar();
 }
 
@@ -1730,7 +1807,7 @@ function effectNote(name) {
 const ccOf = (card) => (CARD_INFO[card] && CARD_INFO[card].color ? `data-cc="${card}"` : '');
 const hasCC = (card) => !!(CARD_INFO[card] && CARD_INFO[card].color);
 function boardOrSheet() {
-  if (ui.gated && !['menu', 'scores', 'rules-mini', 'learn', 'table'].includes(ui.sheet)) return '';
+  if (ui.gated && !['menu', 'scores', 'rules-mini', 'learn', 'table', 'bases'].includes(ui.sheet)) return '';
   const h = sheetHTML();
   if (!h.includes('woodboard')) ui.boardShown = null;
   return h;
@@ -1747,7 +1824,7 @@ function sheetHTML() {
       <div class="opts">
         <button class="opt" data-sheet="learn"><b>ازاي ألعب؟</b><span>شرح بسيط للعبة خطوة بخطوة</span></button>
         <button class="opt" data-ui="sound"><b>الأصوات: ${soundOn() ? 'شغالة 🔊' : 'مقفولة 🔇'}</b><span>دوس عشان ${soundOn() ? 'تقفلها' : 'تشغلها'}</span></button>
-        <button class="opt" data-sheet="table"><b>لون الترابيزة</b><span>خشب، بنفسجي، أزرق، أسود…</span></button>
+        <div class="opt-row"><button class="opt" data-sheet="table"><b>غيّر الترابيزة</b><span>الألوان واللي معاك من المتجر</span></button><button class="opt" data-sheet="bases"><b>غيّر قاعدة الكروت</b><span>القواعد اللي معاك</span></button></div>
         <button class="opt" data-sheet="rules-mini"><b>الكروت</b><span>شوف كل كارت بيعمل إيه</span></button>
         <button class="opt" data-ui="leave"><b>اخرج من الجيم</b><span>${ui.conn && ui.conn.local ? 'الجيم هيتقفل' : ui.conn && ui.conn.isHost ? 'إنت صاحب الأوضة — لو خرجت الجيم هيتقفل للكل' : 'روبوت هيلعب مكانك لحد ما ترجع بالكود'}</span></button>
         <button class="plank cream" data-close="1">رجوع</button>
@@ -1757,6 +1834,7 @@ function sheetHTML() {
     return `<div class="sheet-bg" data-close="1"><div class="sheet">${learnHTML(Math.min(ui.learnPage || 0, LEARN.length - 1), { inGame: true })}</div></div>`;
   }
   if (ui.sheet === 'table') return tableSheet();
+  if (ui.sheet === 'bases') return basesSheet();
   if (ui.sheet === 'rules-mini') {
     return `<div class="sheet-bg" data-close="1"><div class="sheet"><h2>الكروت</h2><div class="glossary">${Object.keys(CARD_INFO).map((n) => `<div>${cardSVG(n)}</div>`).join('')}</div><button class="plank cream" data-close="1" style="width:100%;margin-top:10px">رجوع</button></div></div>`;
   }
@@ -1885,6 +1963,8 @@ function gameOverSheet() {
   const winners = v.winners || (ui.gameOver && ui.gameOver.winners) || [];
   const iWon = winners.includes(ui.me);
   if (ui.danceUntil > Date.now()) return danceHTML(winners);
+  if (ui.tutorial) return boardWrap('كسبت! 🍌👑', `<div class="parch gift-body"><img class="tut-done" src="cards/ui/parrot.webp" alt=""><p class="gift-title">كده إنت عارف تلعب بنانا! 🎉</p><p>افتكر: احفظ كروتك 🧠 · بدّل الكبير بالصغير 🔄 · بصّر لما تلاقي زيه ⚡ · قول بنانا في الوقت الصح 🍌</p><p>فيه أوامر تانية كتير — كل أمر هيظهر كبير ومكتوب بيعمل إيه وإنت بتلعب.</p></div>
+    <div class="row"><button class="plank gold" data-ui="tut-bots">العب ضد الروبوتات</button><button class="plank cream" data-ui="leave">الرئيسية</button></div><button class="plank wood" data-ui="tut-rules">اقرا كل القواعد</button>`);
   if (ui.storyRes && !ui.scorePid) return storyOverHTML();
   const ranked = v.players.slice().sort((a, b) => a.total - b.total);
   const medal = ['🥇', '🥈', '🥉', '4'];
@@ -2074,6 +2154,7 @@ $app.addEventListener('click', (ev) => {
     return render();
   }
   if (d.ph != null) { ui.scorePid = d.ph || null; return render(); }
+  if (d.bs) { PF.equip('base', d.bs === 'bdef' ? null : d.bs); return render(); }
   if (d.tb) { if (isShopTable(d.tb)) PF.equip('table', d.tb); else { PF.equip('table', null); LS.set('table', d.tb); } return render(); }
   if (d.av) { PF.equip('char', d.av); if (ui.sheet === 'pickChar') ui.sheet = PF.dailyState().can ? 'daily' : null; return render(); }
   if (d.shop) return shopTap(d.shop);
@@ -2125,6 +2206,10 @@ $app.addEventListener('click', (ev) => {
   if (d.ui === 'multi-ok') return send({ slotIds: ui.sel.multi });
   if (d.ui === 'unpick') { ui.sel = {}; return render(); }
   if (d.ui === 'leave') return leaveGame();
+  if (d.ui === 'tutorial') { ui.sheet = null; return startTutorial(); }
+  if (d.ui === 'tut-ok') { if (ui.tutorial) ui.tutorial.ok(); return render(); }
+  if (d.ui === 'tut-bots') { leaveGame(); ui.screen = 'bots'; ui.setup = { ...ui.setup, beginner: true, level: 'easy' }; return render(); }
+  if (d.ui === 'tut-rules') { leaveGame(); ui.screen = 'rules'; ui.learnPage = 0; return render(); }
   if (d.ui === 'again') { leaveGame(); ui.screen = 'bots'; return startBots(); }
   if (d.extra != null) { ui.sel = { extraIdx: +d.extra }; return render(); }
   if (d.option) return send({ option: d.option });
@@ -2171,7 +2256,7 @@ function bootScreen() {
   const fill = B.querySelector('.bt-fill'), coin = B.querySelector('.bt-coin'), pct = B.querySelector('.bt-pct'), tip = B.querySelector('.bt-t'), btns = B.querySelector('.bt-btns');
   for (let i = 0; i < 9; i++) { const l = document.createElement('i'); l.className = 'bt-leaf'; l.style.left = ((10 + i * 11) % 100) + '%'; l.style.animationDuration = (6 + (i % 4)) + 's'; l.style.animationDelay = (-i * 1.3) + 's'; B.appendChild(l); }
   const TIPS = ['بنخلط الكروت…', 'بنصحّي القرد…', 'بنلمّع الموز…', 'بنرتّب الترابيزة…'];
-  const MIN = 2200, t0 = performance.now();
+  const MIN = 3800, t0 = performance.now();
   const close = () => { B.classList.add('out'); setTimeout(() => B.remove(), 450); };
   const signedBefore = () => { try { return !!localStorage.getItem('banana.signedIn'); } catch { return false; } };
   const ask = (err) => {
