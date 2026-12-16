@@ -1,19 +1,19 @@
-import { learnHTML, LEARN } from './learn.js?v=76';
-import { pickBotNames } from './bot.js?v=76';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=76';
-import { onSecretTap, unlockAll } from './secret.js?v=76';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=76';
-import { wakeDances, preloadDance } from './dance.js?v=76';
-import * as PF from './profile.js?v=76';
-import * as ST from './story.js?v=76';
-import { newMx, tally } from './tally.js?v=76';
-import { Host } from './host.js?v=76';
-import { TutorialHost } from './tutorial.js?v=76';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=76';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=76';
-import * as Net from './net.js?v=76';
-import { isLocalOnly } from './store.js?v=76';
-import * as FX from './fx.js?v=76';
+import { learnHTML, LEARN } from './learn.js?v=77';
+import { pickBotNames } from './bot.js?v=77';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=77';
+import { onSecretTap, unlockAll } from './secret.js?v=77';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=77';
+import { wakeDances, preloadDance } from './dance.js?v=77';
+import * as PF from './profile.js?v=77';
+import * as ST from './story.js?v=77';
+import { newMx, tally } from './tally.js?v=77';
+import { Host } from './host.js?v=77';
+import { TutorialHost } from './tutorial.js?v=77';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=77';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=77';
+import * as Net from './net.js?v=77';
+import { isLocalOnly } from './store.js?v=77';
+import * as FX from './fx.js?v=77';
 
 const $app = document.getElementById('app');
 const APP_DATE = '١٦ ديسمبر ٢٠٢٦';
@@ -2279,7 +2279,8 @@ function bootScreen() {
   if (/[?&]fast/.test(location.search) && !/[?&]boot/.test(location.search)) return B.remove();
   const fill = B.querySelector('.bt-fill'), coin = B.querySelector('.bt-coin'), pct = B.querySelector('.bt-pct'), tip = B.querySelector('.bt-t'), btns = B.querySelector('.bt-btns');
   for (let i = 0; i < 9; i++) { const l = document.createElement('i'); l.className = 'bt-leaf'; l.style.left = ((10 + i * 11) % 100) + '%'; l.style.animationDuration = (6 + (i % 4)) + 's'; l.style.animationDelay = (-i * 1.3) + 's'; B.appendChild(l); }
-  const TIPS = ['بنخلط الكروت…', 'بنصحّي القرد…', 'بنلمّع الموز…', 'بنرتّب الترابيزة…'];
+  const TIPS = ['بنصحّي الورود…', 'بنوزّع الكروت…', 'بنكلّم القرود…', 'بنشوف سفروت…', 'بنحمي الكتكوت…', 'بنجري من الأسود…', 'اخلص يا محمود…', 'اقفل الكابوت…', 'الرجل العنكبوت…', 'زبادي بالتوت…'];
+  const tip0 = Math.floor(Math.random() * TIPS.length);
   const MIN = 3800, t0 = performance.now();
   const close = () => { B.classList.add('out'); setTimeout(() => B.remove(), 450); };
   const signedBefore = () => { try { return !!localStorage.getItem('banana.signedIn'); } catch { return false; } };
@@ -2304,7 +2305,7 @@ function bootScreen() {
   const step = (now) => {
     const k = Math.min(1, (now - t0) / MIN), p = Math.round((1 - (1 - k) ** 2) * 100);
     fill.style.width = p + '%'; coin.style.right = (100 - p) + '%'; pct.textContent = fmtN(p) + '٪';
-    tip.textContent = TIPS[Math.min(TIPS.length - 1, Math.floor(k * TIPS.length))];
+    tip.textContent = TIPS[(tip0 + Math.floor((now - t0) / 750)) % TIPS.length];
     if (k < 1) return requestAnimationFrame(step);
     setTimeout(() => {
       if (PF.auth.user || signedBefore()) return close();
