@@ -1,22 +1,22 @@
-import { learnHTML, LEARN } from './learn.js?v=73';
-import { pickBotNames } from './bot.js?v=73';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=73';
-import { onSecretTap, unlockAll } from './secret.js?v=73';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=73';
-import { wakeDances, preloadDance } from './dance.js?v=73';
-import * as PF from './profile.js?v=73';
-import * as ST from './story.js?v=73';
-import { newMx, tally } from './tally.js?v=73';
-import { Host } from './host.js?v=73';
-import { TutorialHost } from './tutorial.js?v=73';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=73';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=73';
-import * as Net from './net.js?v=73';
-import { isLocalOnly } from './store.js?v=73';
-import * as FX from './fx.js?v=73';
+import { learnHTML, LEARN } from './learn.js?v=75';
+import { pickBotNames } from './bot.js?v=75';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=75';
+import { onSecretTap, unlockAll } from './secret.js?v=75';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=75';
+import { wakeDances, preloadDance } from './dance.js?v=75';
+import * as PF from './profile.js?v=75';
+import * as ST from './story.js?v=75';
+import { newMx, tally } from './tally.js?v=75';
+import { Host } from './host.js?v=75';
+import { TutorialHost } from './tutorial.js?v=75';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=75';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=75';
+import * as Net from './net.js?v=75';
+import { isLocalOnly } from './store.js?v=75';
+import * as FX from './fx.js?v=75';
 
 const $app = document.getElementById('app');
-const APP_DATE = '٨ ديسمبر ٢٠٢٦ (٢)';
+const APP_DATE = '١٦ ديسمبر ٢٠٢٦';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -363,6 +363,7 @@ function animate(events, B, A, oldView) {
         FX.enqueue(async () => { await FX.fly(B.held || B.deck, A[e.slotId], { dur: 650 }); lightUp([e.slotId]); });
         break;
       case 'peeked': {
+        if (e._skip) { release([e.slotId], e); break; }
         const nf = e._nf;
         FX.enqueue(async () => {
           const r0 = A[e.slotId] || B[e.slotId];
@@ -684,7 +685,7 @@ function soundFor(e) {
     case 'shuffled': case 'reshuffle': return sfx('shuffle');
     case 'tornado': return sfx('tornado');
     case 'roundStart': return sfx('deal');
-    case 'reveal': case 'peeked': return sfx('flip');
+    case 'reveal': case 'peeked': return e.type === 'peeked' && ui.numFx && ui.numFx.card === 'golden' && ui.numFx.pid === e.pid ? null : sfx('flip');
     case 'targeted': if ((e.targets || [e.target]).includes(ui.me) && e.by !== ui.me) sfx('alert'); return;
     case 'guarded': if (e.ok) sfx('guard'); return;
     case 'guardUsed': if (e.ok) sfx('guard'); return;
@@ -715,6 +716,8 @@ function handleEvent(e) {
   // Each event is tagged with the number card it belongs to right here, in order,
   // because later events of the same batch may already end the turn.
   const nfx = ui.numFx;
+  // golden: no card-by-card look, only the 15-style show of the whole hand
+  if (nfx && e.type === 'peeked' && nfx.card === 'golden' && nfx.pid === e.pid) e._skip = true;
   if (nfx && e.type === 'peeked' && ['n7', 'n8', 'n9', 'n10'].includes(nfx.card) && nfx.pid === e.pid) { e._nf = nfx; ui.numFx = null; ui.numHold = { slot: e.slotId, tag: e }; }
   if (nfx && e.type === 'shuffled' && nfx.card === 'n20' && nfx.pid === e.pid) { e._nf = nfx; ui.numFx = null; }
   if (nfx && e.type === 'reveal' && ['n5', 'n6', 'n15', 'golden'].includes(nfx.card) && e.items.length && e.items.every((it) => it.owner === nfx.pid)) { e._nf = nfx; ui.numFx = null; }
@@ -791,7 +794,7 @@ function send(a) {
 function startBots() {
   const s = ui.setup;
   LS.set('setup', s);
-  const n = 4;
+  const n = s.mode === 'solo' && s.count === 3 ? 3 : 4;
   const botNames = pickBotNames(n - 1, LS.get('lastBots') || []);
   LS.set('lastBots', botNames);
   const players = [{ id: 'me', name: ui.name || 'أنا', av: myAvatar(), fr: myFrame() }];
@@ -1451,10 +1454,10 @@ function renderBotSetup() {
     <img class="wordmark" src="cards/ui/wordmark.webp" alt="BANANA">
     <div class="board" style="display:flex;flex-direction:column;gap:14px">
       <div class="field"><span class="ribbon">المود</span>${seg('mode', [['solo', 'فردي'], ['team', 'زوجي ٢ ضد ٢']], s.mode)}</div>
-      ${s.mode === 'solo' ? '<p class="hint">إنت ضد ٣ روبوتات.</p>' : '<p class="hint">إنت وروبوت شريكك، ضد روبوتين.</p>'}
+      ${s.mode === 'solo' ? `<div class="field"><span class="ribbon">عدد اللاعيبة</span>${seg('count', [[4, '٤ لاعيبة'], [3, '٣ لاعيبة']], s.count === 3 ? 3 : 4)}</div><p class="hint">إنت ضد ${s.count === 3 ? 'روبوتين' : '٣ روبوتات'}.</p>` : '<p class="hint">إنت وروبوت شريكك، ضد روبوتين.</p>'}
       <div class="field"><span class="ribbon">مستوى الروبوتات</span>${seg('level', [['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب']], s.level)}</div>
       <div class="field"><span class="ribbon">الوقت</span>${seg('timed', [[true, '١٥ ثانية للدور'], [false, 'مفتوح']], s.timed)}</div>
-      <div class="field"><span class="ribbon">الكروت</span>${seg('beginner', [[false, 'كل الكروت'], [true, 'مبتدئين']], !!s.beginner)}</div>${s.beginner ? '<p class="hint">من غير Guard وChoose وCopy وTornado وCurse وExtra وFreeze و20. الكومة أصغر والجيم أسرع.</p>' : ''}
+      <div class="field"><span class="ribbon">الكروت</span>${seg('beginner', [[false, 'كل الكروت'], [true, 'مبتدئين']], !!s.beginner)}</div>${s.beginner ? '<p class="hint">من غير Guard وChoose وCopy وTornado وCurse وExtra وFreeze و20. الكومة أصغر.</p>' : ''}
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('b', s.rounds, true)}</div>
     </div>
     <button class="plank stngo" data-act-ui="start-bots"><div class="go-in"><span>ابدأ</span><img class="go-arrow" src="cards/ui/arrow.webp" alt="" draggable="false"></div></button>`);
@@ -1476,6 +1479,10 @@ function renderCards() {
 }
 
 function renderOnline() {
+  if (!navigator.onLine) {
+    $app.innerHTML = screen(`${backBtn('home')}<div class="board"><p style="margin:0">اللعب مع صحابك محتاج نت. وإنت أوفلاين تقدر تلعب ضد الروبوتات.</p></div><button class="plank cheese" data-go="bots">العب ضد الروبوتات</button>`);
+    return;
+  }
   if (isLocalOnly() && !/localnet/.test(location.search)) {
     $app.innerHTML = screen(`${backBtn('home')}<div class="board"><p style="margin:0">اللعب أونلاين هيشتغل أول ما نربط السيرفر. جرّب ضد الروبوتات.</p></div><button class="plank cheese" data-go="bots">العب ضد الروبوتات</button>`);
     return;
@@ -1511,7 +1518,7 @@ function renderLobby() {
   if (ui.statusRoom !== L.code) { ui.statusRoom = L.code; PF.setStatus(true, L.code); }
   const s = L.settings;
   const isHost = L.isHost;
-  const max = 4;
+  const max = s.mode === 'team' ? 4 : s.count === 3 ? 3 : 4;
   const list = [];
   for (let i = 0; i < max; i++) {
     const p = L.seats[i];
@@ -1532,12 +1539,13 @@ function renderLobby() {
     </div>
     ${isHost ? `<div class="board" style="display:flex;flex-direction:column;gap:12px">
       <div class="field"><span class="ribbon">المود</span>${seg('lmode', [['solo', 'فردي'], ['team', 'زوجي']], s.mode)}</div>
+      ${s.mode === 'solo' ? `<div class="field"><span class="ribbon">عدد اللاعيبة</span>${seg('lcount', [[4, '٤ لاعيبة'], [3, '٣ لاعيبة']], s.count === 3 ? 3 : 4)}</div>` : ''}
 
       <div class="field"><span class="ribbon">الوقت</span>${seg('ltimed', [[true, '١٥ ثانية'], [false, 'مفتوح']], s.timed)}</div>
       <div class="field"><span class="ribbon">الكروت</span>${seg('lbeginner', [[false, 'كل الكروت'], [true, 'مبتدئين']], !!s.beginner)}</div>
       <div class="field"><span class="ribbon">مستوى الروبوتات</span>${seg('llevel', [['easy', 'سهل'], ['medium', 'متوسط'], ['hard', 'صعب']], s.level)}</div>
       <div class="field"><span class="ribbon">عدد الجولات ونوعها</span>${roundsPicker('l', s.rounds, true)}</div>
-    </div>` : `<div class="board" style="display:flex;flex-direction:column;gap:8px"><p class="hint" style="margin:0">${s.mode === 'team' ? 'زوجي' : 'فردي'} — ${s.timed ? '١٥ ثانية للدور' : 'وقت مفتوح'}. مستنيين صاحب الأوضة يبدأ.</p>${roundsPicker('l', s.rounds, false)}</div>`}
+    </div>` : `<div class="board" style="display:flex;flex-direction:column;gap:8px"><p class="hint" style="margin:0">${s.mode === 'team' ? 'زوجي' : s.count === 3 ? 'فردي ٣ لاعيبة' : 'فردي'} — ${s.timed ? '١٥ ثانية للدور' : 'وقت مفتوح'}. مستنيين صاحب الأوضة يبدأ.</p>${roundsPicker('l', s.rounds, false)}</div>`}
     <div style="display:flex;flex-direction:column;gap:10px">${list.join('')}</div>
     ${!full && PF.auth.user ? '<button class="plank cream" data-sheet="friends">اعزم أصحابك</button>' : ''}${ui.sheet === 'friends' ? `<div class="sheet-bg" data-close="1"><div class="sheet">${friendsHTML(true)}<button class="plank cream" data-close="1" style="width:100%;margin-top:12px">رجوع</button></div></div>` : ''}
     ${isHost ? `<button class="plank stngo" data-lobby="start" ${full ? '' : 'disabled'}><div class="go-in"><span>ابدأ</span><img class="go-arrow" src="cards/ui/arrow.webp" alt="" draggable="false"></div></button>` : ''}
@@ -2265,6 +2273,10 @@ function bootScreen() {
   const close = () => { B.classList.add('out'); setTimeout(() => B.remove(), 450); };
   const signedBefore = () => { try { return !!localStorage.getItem('banana.signedIn'); } catch { return false; } };
   const ask = (err) => {
+    if (!navigator.onLine) {
+      btns.innerHTML = `<button class="bt-guest" data-bt="guest">العب أوفلاين</button><div class="bt-note">مفيش نت دلوقتي — تقدر تلعب ضد الروبوتات وتعمل التعليم عادي</div>`;
+      return;
+    }
     btns.innerHTML = `<button class="bt-g" data-bt="g" ${PF.auth.busy ? 'disabled' : ''}>${GICON.replace('width="18" height="18"', '')}<span>${PF.auth.busy ? 'لحظة…' : 'سجّل دخول بجوجل'}</span></button>
       <button class="bt-guest" data-bt="guest">العب كضيف</button>
       <div class="bt-note ${err ? 'err' : ''}">${esc(err || 'كضيف، الموز والتقدم مش هيتحفظوا')}</div>`;

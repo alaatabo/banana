@@ -3,7 +3,7 @@
 // (1 -> 7), harder kinds (blind, double…), smarter robots, shorter turns, and a
 // stricter goal to pass (late stages: win without losing a single round).
 // Stars: ★ pass the stage · ★★ and ★★★ two extra challenges of that stage.
-import { prof, save, level, RANKS, itemById } from './profile.js?v=73';
+import { prof, save, level, RANKS, itemById } from './profile.js?v=75';
 
 export const PER_WORLD = 100, PER_CHAPTER = 10;
 export const WORLDS = [
@@ -203,7 +203,7 @@ export function stage(w, s) {
   if (wBoss && w >= 4) req = { t: 'emptiedWin', n: Math.max(1, Math.round(n / 3)) };
   if (wBoss && w >= 7) req = { t: 'bananaAll', n };
   if (last) { pass = { t: 'win', lost: 0 }; req = { t: 'bananaAll', n: 7 }; }
-  const st = { w, s, key, n, rounds, bots: botLv, beginner, timed, turnSecs, pass, req, goals: [a, b], mods: W.mods || null, chBoss, wBoss, last };
+  const st = { w, s, key, n, rounds, bots: botLv, beginner: false, timed, turnSecs, pass, req, goals: [a, b], mods: W.mods || null, chBoss, wBoss, last };
   cache.set(key, st);
   return st;
 }

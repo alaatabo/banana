@@ -80,18 +80,18 @@ export function nextBotAvatar(used = []) {
 // Frames: a ring drawn around a player's picture. Each frame picture is
 // centred on its hole; k is its size compared with the picture.
 export const FRAMES = {
-  fb: { name: 'إطار الموزة', price: 0, src: 'gifts/frame-banana.webp', k: 2.69 },
-  fm: { name: 'إطار القرد', price: 4000, src: 'gifts/frame-monkey.webp', k: 1.99 },
-  fvc: { name: 'Vice City', price: 7000, src: 'gifts/frame-vc.webp', k: 1.46, set: 'vc' },
-  fjg: { name: 'الغابة', price: 0, src: 'gifts/frame-jungle.webp', k: 1.308, story: 0 },
-  frv: { name: 'النهر', price: 0, src: 'gifts/frame-river.webp', k: 1.559, story: 1 },
-  fph: { name: 'الفراعنة', price: 0, src: 'gifts/frame-pharaoh.webp', k: 1.451, story: 2 },
-  fic: { name: 'الجليد', price: 0, src: 'gifts/frame-ice.webp', k: 1.448, story: 3 },
-  fst: { name: 'الملعب', price: 0, src: 'gifts/frame-stadium.webp', k: 1.413, story: 4 },
-  fcv: { name: 'الكهف', price: 0, src: 'gifts/frame-cave.webp', k: 1.286, story: 5 },
-  ffl: { name: 'الفلامنجو', price: 0, src: 'gifts/frame-flamingo.webp', k: 1.28, story: 6 },
-  fvo: { name: 'البركان', price: 0, src: 'gifts/frame-volcano.webp', k: 1.409, story: 7 },
-  fol: { name: 'بلاد الزيتون', price: 0, src: 'gifts/frame-olive.webp', k: 1.606, story: 8 },
+  fb: { name: 'إطار الموزة', price: 0, src: 'gifts/frame-banana.webp', k: 2.469 },
+  fm: { name: 'إطار القرد', price: 4000, src: 'gifts/frame-monkey.webp', k: 1.818 },
+  fvc: { name: 'Vice City', price: 7000, src: 'gifts/frame-vc.webp', k: 1.329, set: 'vc' },
+  fjg: { name: 'الغابة', price: 0, src: 'gifts/frame-jungle.webp', k: 1.18, story: 0 },
+  frv: { name: 'النهر', price: 0, src: 'gifts/frame-river.webp', k: 1.382, story: 1 },
+  fph: { name: 'الفراعنة', price: 0, src: 'gifts/frame-pharaoh.webp', k: 1.265, story: 2 },
+  fic: { name: 'الجليد', price: 0, src: 'gifts/frame-ice.webp', k: 1.288, story: 3 },
+  fst: { name: 'الملعب', price: 0, src: 'gifts/frame-stadium.webp', k: 1.273, story: 4 },
+  fcv: { name: 'الكهف', price: 0, src: 'gifts/frame-cave.webp', k: 1.186, story: 5 },
+  ffl: { name: 'الفلامنجو', price: 0, src: 'gifts/frame-flamingo.webp', k: 1.148, story: 6 },
+  fvo: { name: 'البركان', price: 0, src: 'gifts/frame-volcano.webp', k: 1.273, story: 7 },
+  fol: { name: 'بلاد الزيتون', price: 0, src: 'gifts/frame-olive.webp', k: 1.448, story: 8 },
 };
 export function frameHTML(fr) {
   const f = FRAMES[fr];

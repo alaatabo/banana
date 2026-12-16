@@ -1734,3 +1734,35 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .st-pnl .st-boss.big .st-boss-full { max-height: 17cqh; }
 .st-pnl .st-boss.big { gap: 2px; }
 .st-pnl .pnl-t { font-size: clamp(1.15rem, 5.6cqw, 1.6rem); }
+
+/* v64: each frame's picture is cut to the exact shape of the frame's hole (a little bigger, tucked under the frame) */
+.avatar.framed:has(.frame[data-f="fb"]) .avf { -webkit-mask: url('gifts/hole-banana.webp') center / 246.9% 246.9% no-repeat; mask: url('gifts/hole-banana.webp') center / 246.9% 246.9% no-repeat; }
+.avatar.framed:has(.frame[data-f="fm"]) .avf { -webkit-mask: url('gifts/hole-monkey.webp') center / 181.8% 181.8% no-repeat; mask: url('gifts/hole-monkey.webp') center / 181.8% 181.8% no-repeat; }
+.avatar.framed:has(.frame[data-f="fvc"]) .avf { -webkit-mask: url('gifts/hole-vc.webp') center / 132.9% 132.9% no-repeat; mask: url('gifts/hole-vc.webp') center / 132.9% 132.9% no-repeat; }
+.avatar.framed:has(.frame[data-f="fjg"]) .avf { -webkit-mask: url('gifts/hole-jungle.webp') center / 118.0% 118.0% no-repeat; mask: url('gifts/hole-jungle.webp') center / 118.0% 118.0% no-repeat; }
+.avatar.framed:has(.frame[data-f="frv"]) .avf { -webkit-mask: url('gifts/hole-river.webp') center / 138.2% 138.2% no-repeat; mask: url('gifts/hole-river.webp') center / 138.2% 138.2% no-repeat; }
+.avatar.framed:has(.frame[data-f="fph"]) .avf { -webkit-mask: url('gifts/hole-pharaoh.webp') center / 126.5% 126.5% no-repeat; mask: url('gifts/hole-pharaoh.webp') center / 126.5% 126.5% no-repeat; }
+.avatar.framed:has(.frame[data-f="fic"]) .avf { -webkit-mask: url('gifts/hole-ice.webp') center / 128.8% 128.8% no-repeat; mask: url('gifts/hole-ice.webp') center / 128.8% 128.8% no-repeat; }
+.avatar.framed:has(.frame[data-f="fst"]) .avf { -webkit-mask: url('gifts/hole-stadium.webp') center / 127.3% 127.3% no-repeat; mask: url('gifts/hole-stadium.webp') center / 127.3% 127.3% no-repeat; }
+.avatar.framed:has(.frame[data-f="fcv"]) .avf { -webkit-mask: url('gifts/hole-cave.webp') center / 118.6% 118.6% no-repeat; mask: url('gifts/hole-cave.webp') center / 118.6% 118.6% no-repeat; }
+.avatar.framed:has(.frame[data-f="ffl"]) .avf { -webkit-mask: url('gifts/hole-flamingo.webp') center / 114.8% 114.8% no-repeat; mask: url('gifts/hole-flamingo.webp') center / 114.8% 114.8% no-repeat; }
+.avatar.framed:has(.frame[data-f="fvo"]) .avf { -webkit-mask: url('gifts/hole-volcano.webp') center / 127.3% 127.3% no-repeat; mask: url('gifts/hole-volcano.webp') center / 127.3% 127.3% no-repeat; }
+.avatar.framed:has(.frame[data-f="fol"]) .avf { -webkit-mask: url('gifts/hole-olive.webp') center / 144.8% 144.8% no-repeat; mask: url('gifts/hole-olive.webp') center / 144.8% 144.8% no-repeat; }
+.avatar.framed .avf { border-radius: 0 !important; }
+
+/* v64: words sit in the middle of the painted face, not the middle of the box
+   (measured on each picture: the yellow face of wy2 and the purple face of the ribbon sit low,
+   the yellow stone's face sits high because of its thick bottom edge) */
+.plank.gold { padding-top: 10px !important; padding-bottom: 0 !important; }
+.st-tabs button.on, .pf-tabs button.on { padding-top: 15px !important; padding-bottom: 6px !important; }
+.ribbon.wdy { padding-top: 12px !important; padding-bottom: 2px !important; }
+.field > .ribbon:not(.wdy), .board .ribbon:not(.wdy):not(.lbl) { padding-top: 11px !important; padding-bottom: 1px !important; }
+.stn[aria-pressed="false"] { padding-top: 8px !important; padding-bottom: 15px !important; }
+.sheet > h2 { padding-top: 12px !important; padding-bottom: 4px !important; }
+.sheet .opt > * { position: relative; top: -4px; }
+.lbl { padding-top: 4px !important; padding-bottom: 1px !important; }
+.seg button.stn[aria-pressed="false"]:not(.lf) { padding-top: 7px !important; padding-bottom: 16px !important; }
+.actions .banana-btn, .actions .plank.gold { padding-top: 12px !important; padding-bottom: 0 !important; }
+.lg-tag { padding-top: 3px !important; }
+.store-title span { padding-top: 4px !important; padding-bottom: 16px !important; }
+.store-title span { padding-top: 2px !important; padding-bottom: 22px !important; }
