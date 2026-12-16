@@ -1,19 +1,19 @@
-import { learnHTML, LEARN } from './learn.js?v=75';
-import { pickBotNames } from './bot.js?v=75';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=75';
-import { onSecretTap, unlockAll } from './secret.js?v=75';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=75';
-import { wakeDances, preloadDance } from './dance.js?v=75';
-import * as PF from './profile.js?v=75';
-import * as ST from './story.js?v=75';
-import { newMx, tally } from './tally.js?v=75';
-import { Host } from './host.js?v=75';
-import { TutorialHost } from './tutorial.js?v=75';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=75';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=75';
-import * as Net from './net.js?v=75';
-import { isLocalOnly } from './store.js?v=75';
-import * as FX from './fx.js?v=75';
+import { learnHTML, LEARN } from './learn.js?v=76';
+import { pickBotNames } from './bot.js?v=76';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=76';
+import { onSecretTap, unlockAll } from './secret.js?v=76';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=76';
+import { wakeDances, preloadDance } from './dance.js?v=76';
+import * as PF from './profile.js?v=76';
+import * as ST from './story.js?v=76';
+import { newMx, tally } from './tally.js?v=76';
+import { Host } from './host.js?v=76';
+import { TutorialHost } from './tutorial.js?v=76';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=76';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=76';
+import * as Net from './net.js?v=76';
+import { isLocalOnly } from './store.js?v=76';
+import * as FX from './fx.js?v=76';
 
 const $app = document.getElementById('app');
 const APP_DATE = '١٦ ديسمبر ٢٠٢٦';
@@ -1000,11 +1000,22 @@ function leaveGame() {
 }
 
 // ------------------------------------------------------------ rendering
+// Every card face of the deck in use is loaded and decoded ahead, so a drawn card
+// never shows up as an empty white card while its picture is still on its way.
+const CARD_CACHE = new Map();
+function preloadCards(sk) {
+  const key = (sk && sk.dir) || 'default';
+  if (CARD_CACHE.has(key)) return;
+  const imgs = [...Object.keys(CARD_INFO), 'back'].map((n) => { const im = new Image(); im.decoding = 'async'; im.src = skinCard(sk, n); if (im.decode) im.decode().catch(() => {}); return im; });
+  CARD_CACHE.set(key, imgs);
+}
 function render() {
   const sc = $app.querySelector('.screen');
   const keep = sc && ui._lastScreen === ui.screen ? sc.scrollTop : 0;
   ui._lastScreen = ui.screen;
-  setCardSkin(PF.CARD_SKINS[PF.myCardSkin()]);
+  const SK = PF.CARD_SKINS[PF.myCardSkin()];
+  setCardSkin(SK);
+  preloadCards(null); preloadCards(SK);
   renderScreen();
   if (keep) { const n = $app.querySelector('.screen'); if (n) n.scrollTop = keep; }
   wakeDances($app);

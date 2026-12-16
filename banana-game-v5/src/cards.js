@@ -98,8 +98,8 @@ let SKIN = null;
 export function setCardSkin(sk) { SKIN = sk && sk.dir ? sk : null; }
 const skinned = (name) => SKIN && SKIN.has.includes(name);
 export function cardSVG(name) {
-  if (skinned(name)) return `<img class="card-svg card-img" src="${SKIN.dir}/${name}.webp" alt="" draggable="false">`;
-  if (IMAGE_CARDS.has(name)) return `<img class="card-svg card-img" src="cards/${name}.webp" alt="" draggable="false">`;
+  if (skinned(name)) return `<img class="card-svg card-img" src="${SKIN.dir}/${name}.webp" alt="" decoding="sync" draggable="false">`;
+  if (IMAGE_CARDS.has(name)) return `<img class="card-svg card-img" src="cards/${name}.webp" alt="" decoding="sync" draggable="false">`;
   return drawnCard(name);
 }
 
