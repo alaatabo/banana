@@ -1,23 +1,23 @@
-import { learnHTML, LEARN } from './learn.js?v=80';
-import { pickBotNames } from './bot.js?v=80';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=80';
-import { onSecretTap, unlockAll } from './secret.js?v=80';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=80';
-import { wakeDances, preloadDance } from './dance.js?v=80';
-import * as PF from './profile.js?v=80';
-import * as ST from './story.js?v=80';
-import { newMx, tally } from './tally.js?v=80';
-import { Host } from './host.js?v=80';
-import { TutorialHost } from './tutorial.js?v=80';
-import { WINTER, snowHTML } from './season.js?v=80';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=80';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=80';
-import * as Net from './net.js?v=80';
-import { isLocalOnly } from './store.js?v=80';
-import * as FX from './fx.js?v=80';
+import { learnHTML, LEARN } from './learn.js?v=82';
+import { pickBotNames } from './bot.js?v=82';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=82';
+import { onSecretTap, unlockAll } from './secret.js?v=82';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=82';
+import { wakeDances, preloadDance } from './dance.js?v=82';
+import * as PF from './profile.js?v=82';
+import * as ST from './story.js?v=82';
+import { newMx, tally } from './tally.js?v=82';
+import { Host } from './host.js?v=82';
+import { TutorialHost } from './tutorial.js?v=82';
+import { WINTER, snowHTML } from './season.js?v=82';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=82';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=82';
+import * as Net from './net.js?v=82';
+import { isLocalOnly } from './store.js?v=82';
+import * as FX from './fx.js?v=82';
 
 const $app = document.getElementById('app');
-const APP_DATE = '١٧ ديسمبر ٢٠٢٦ (٢)';
+const APP_DATE = '١٧ ديسمبر ٢٠٢٦ (٣)';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -1005,6 +1005,7 @@ function renderStoryWorld(w) {
 }
 
 function leaveGame() {
+  ui.tbPicked = false;
   ui.tutorial = null;
   ui.story = null; ui.storyRes = null; ui.turnSecs = 0;
   if (ui.statusRoom) { ui.statusRoom = null; PF.setStatus(true, null); }
@@ -1164,7 +1165,7 @@ const backBtn = (to) => `<button class="round" data-go="${to}" aria-label="رج�
 const COIN = '<img class="coin" src="cards/ui/coin.webp" alt="موزة" draggable="false">';
 const fmtN = (n) => Number(n || 0).toLocaleString('ar-EG');
 const GICON = '<svg width="18" height="18" viewBox="0 0 48 48" aria-hidden="true"><path fill="#EA4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.6 5.4 2.7 13.3l7.9 6.1C12.5 13.6 17.8 9.5 24 9.5z"/><path fill="#4285F4" d="M46.5 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.7c-.6 3-2.3 5.5-4.8 7.2l7.7 6c4.5-4.2 6.9-10.3 6.9-17.7z"/><path fill="#FBBC05" d="M10.6 28.6c-.5-1.4-.8-3-.8-4.6s.3-3.2.8-4.6l-7.9-6.1C1 16.6 0 20.2 0 24s1 7.4 2.7 10.7l7.9-6.1z"/><path fill="#34A853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.7-6c-2.2 1.5-5 2.3-8.2 2.3-6.2 0-11.5-4.1-13.4-9.8l-7.9 6.1C6.6 42.6 14.6 48 24 48z"/></svg>';
-function coinPill() { return `<button class="coin-pill" data-go="profile" aria-label="الموز بتاعك: ${PF.prof().coins}">${COIN}<b>${fmtN(PF.prof().coins)}</b></button>`; }
+function coinPill() { return `<button class="coin-pill cp2" data-go="profile" aria-label="الموز بتاعك: ${PF.prof().coins}"><img class="cp-ic" src="cards/ui/coin-icon.webp" alt="" draggable="false"><b>${fmtN(PF.prof().coins)}</b></button>`; }
 function coinBurst(el, n) {
   const r = el.getBoundingClientRect(), d = document.createElement('div');
   d.className = 'coin-burst'; d.innerHTML = `${COIN}+${fmtN(n)}`;
@@ -1233,7 +1234,7 @@ function shopPreview(it, big) {
   if (it.kind === 'char') return `<div class="avatar shop-av">${avatarInner(it.id)}</div>`;
   if (it.kind === 'frame') return `<div class="avatar framed shop-av fr">${avatarInner(myAvatar())}${frameHTML(it.id)}</div>`;
   if (it.kind === 'cards') return `<span class="shop-cards">${it.dir ? ['n0', 'n5', 'n7'].map((n) => `<img src="${it.dir}/${n}.webp" alt="" draggable="false">`).join('') : ['n0', 'n5', 'n7'].map((n) => `<img src="cards/${n}.webp" alt="" draggable="false">`).join('')}</span>`;
-  if (it.kind === 'base') return `<span class="shop-base b-${it.id}"><i></i><img src="${PF.CARD_SKINS[PF.myCardSkin()].dir || 'cards'}/n7.webp" alt="" draggable="false"></span>`;
+  if (it.kind === 'base') { const setSk = it.set && Object.values(PF.CARD_SKINS).find((c) => c.set === it.set); return `<span class="shop-base b-${it.id}"><i></i><img src="${(setSk || PF.CARD_SKINS[PF.myCardSkin()]).dir || 'cards'}/n7.webp" alt="" draggable="false"></span>`; }
   if (it.kind === 'pack') return `<span class="shop-pack ${big ? 'big' : ''}">${it.items.map((x) => `<span class="pk-one">${shopPreview(PF.itemById(x))}</span>`).join('')}</span>`;
   return `<span class="shop-tb" style="background-image:url('${it.src}')"></span>`;
 }
@@ -1458,7 +1459,7 @@ function renderHome() {
   if (!ui.sheet && PF.needsChar()) ui.sheet = 'pickChar';
   else if (!ui.sheet && !ui.dailySeen && PF.dailyState().can) { ui.dailySeen = true; ui.sheet = 'daily'; }
   $app.innerHTML = screen(`
-    <img class="logo ${WINTER ? 'wide' : ''}" data-mk="logo" src="cards/ui/${WINTER ? 'logo-wide-winter' : 'logo'}.webp" alt="بانانا" draggable="false">
+    <img class="logo" data-mk="logo" src="cards/ui/${WINTER ? 'logo-winter' : 'logo'}.webp" alt="بانانا" draggable="false">
     <div class="spacer"></div>
     <div class="me-row"><div class="me-av"><button class="avatar pick-av ${myFrame() ? 'framed' : ''}" data-go="profile" aria-label="البروفايل بتاعك">${avatarInner(myAvatar())}${frameHTML(myFrame())}</button>${PF.prof().streak && PF.prof().streak.n >= 2 ? `<span class="me-fire">🔥${fmtN(PF.prof().streak.n)}</span>` : ''}</div>
     <div class="field" style="flex:1"><span class="ribbon wdy">اسمك في اللعبة</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك">${(() => { const L = PF.level(); return `<button class="me-rk" data-go="profile">${rankBadge(L.r)}<b>${esc(PF.rankLabel(L))}</b>${PF.myTitle() ? `<small>${esc(PF.myTitle())}</small>` : ''}</button>`; })()}</div></div>${homeSheet()}
@@ -1479,7 +1480,7 @@ function renderBotSetup() {
   const s = ui.setup;
   $app.innerHTML = screen(`
     ${backBtn('home')}
-    <img class="wordmark" src="cards/ui/wordmark.webp" alt="BANANA">
+    <img class="wordmark ${WINTER ? 'wide-w' : ''}" src="cards/ui/${WINTER ? 'logo-wide-winter' : 'wordmark'}.webp" alt="BANANA">
     <div class="board" style="display:flex;flex-direction:column;gap:14px">
       <div class="field"><span class="ribbon">المود</span>${seg('mode', [['solo', 'فردي'], ['team', 'زوجي ٢ ضد ٢']], s.mode)}</div>
       ${s.mode === 'solo' ? `<div class="field"><span class="ribbon">عدد اللاعيبة</span>${seg('count', [[4, '٤ لاعيبة'], [3, '٣ لاعيبة']], s.count === 3 ? 3 : 4)}</div><p class="hint">إنت ضد ${s.count === 3 ? 'روبوتين' : '٣ روبوتات'}.</p>` : '<p class="hint">إنت وروبوت شريكك، ضد روبوتين.</p>'}
@@ -1517,7 +1518,7 @@ function renderOnline() {
   }
   $app.innerHTML = screen(`
     ${backBtn('home')}
-    <img class="wordmark" src="cards/ui/wordmark.webp" alt="BANANA">
+    <img class="wordmark ${WINTER ? 'wide-w' : ''}" src="cards/ui/${WINTER ? 'logo-wide-winter' : 'wordmark'}.webp" alt="BANANA">
     <button class="plank wood" data-act-ui="create-room" style="min-height:70px;font-size:1.8rem">اعمل أوضة</button>
     <div class="board" style="display:flex;flex-direction:column;gap:10px">
       ${ui.inviteCode ? `<div class="field"><span class="ribbon">اسمك في اللعبة</span><input id="nm" maxlength="14" value="${esc(ui.name || '')}" placeholder="مثلاً: محمد" aria-label="اسمك"></div>` : ''}
@@ -1764,7 +1765,7 @@ function renderGame() {
     if (fromFloor) heldFloor = el; else heldDeck = el;
   }
 
-  $app.innerHTML = `<div class="game base-${PF.myBase()}" style="background-image:url('${tableSrc(ui.story ? ui.story.table : myTable())}')${';background-position:center'}">
+  $app.innerHTML = `<div class="game base-${PF.myBase()}" style="background-image:url('${tableSrc(ui.story && !ui.tbPicked ? ui.story.table : myTable())}')${';background-position:center'}">
   <div class="topbar">
     <span class="round-chip wood">الجولة ${v.round}/${planOf(v).length}${typeChip ? `<small>${typeChip}</small>` : ''}</span>
     <span class="row">
@@ -1800,10 +1801,10 @@ function actionsHTML() {
   if (ui.gated) return '';
   const v = ui.view, p = v.pending, sel = ui.sel, me = meP();
   if (!p) return '';
-  const snapBtn = (label = 'بصّر') => `<button class="plank teal ${sel.mode === 'snap' ? 'on' : ''}" data-ui="snap-mode" ${v.discardTop ? '' : 'disabled'}>${label}</button>`;
+  const snapBtn = (label = 'بصّر') => `<button class="plank teal snap-btn ${sel.mode === 'snap' ? 'on' : ''}" data-ui="snap-mode" ${v.discardTop ? '' : 'disabled'}>${label}</button>`;
   switch (p.kind) {
     case 'ready':
-      return p.answered ? '' : '<button class="plank gold banana-btn" data-a="ready">حفظتهم — جاهز</button>';
+      return p.answered ? '' : '<button class="plank gold ready-btn" data-a="ready">حفظتهم — جاهز</button>';
     case 'guard':
       return sel.mode === 'guard' ? '<button class="plank cream" data-ui="guard-cancel">رجوع</button>' : `<button class="plank cream" data-a="noGuard">كمّل</button><button class="plank pinky" data-ui="guard-mode">أوقفه بالـ Guard</button>`;
     case 'turn': {
@@ -1812,8 +1813,8 @@ function actionsHTML() {
       return `<button class="plank wood" data-a="draw">اسحب</button>
         <button class="plank wood" data-a="take" ${top && CARD_INFO[top].tier !== 'cmd' ? '' : 'disabled'}>خد من الأرض</button>
         ${snapBtn()}
-        ${me.slots.some((x) => x.plus > 0 || x.frozen) ? `<button class="plank pinky guard-btn" data-ui="gr1">Guard</button>` : ''}
-        ${!v.lastLap || v.banana ? `<button class="plank gold banana-btn" data-a="banana" ${canBanana ? '' : 'disabled'}>${canBanana ? 'بانانا!' : v.banana ? 'بانانا اتقالت' : `بانانا بعد ${3 - me.turnsPlayed} ${3 - me.turnsPlayed === 1 ? 'دور' : 'أدوار'}`}</button>` : ''}`;
+        ${me.slots.some((x) => x.plus > 0 || x.frozen) ? `<button class="plank pinky guard-btn" data-ui="gr1" aria-label="Guard"></button>` : ''}
+        ${!v.lastLap || v.banana ? `<button class="plank gold banana-btn" data-a="banana" ${canBanana ? '' : 'disabled'} aria-label="${canBanana ? 'بانانا!' : v.banana ? 'بانانا اتقالت' : `بانانا بعد ${3 - me.turnsPlayed} ${3 - me.turnsPlayed === 1 ? 'دور' : 'أدوار'}`}"></button>` : ''}`;
     }
     case 'hold':
       return p.from === 'deck' ? `<button class="plank wood" data-a="throw">ارمي${effectNote(p.name)}</button>${CARD_INFO[p.name].tier === 'cmd' && p.name !== 'guard' ? `<button class="plank pinky" data-ui="selfg">${sel.mode === 'selfg' ? 'إلغاء' : 'ارفضه بالـ Guard'}</button>` : ''}` : '';
@@ -2196,7 +2197,7 @@ $app.addEventListener('click', (ev) => {
   }
   if (d.ph != null) { ui.scorePid = d.ph || null; return render(); }
   if (d.bs) { PF.equip('base', d.bs === 'bdef' ? null : d.bs); return render(); }
-  if (d.tb) { if (isShopTable(d.tb)) PF.equip('table', d.tb); else { PF.equip('table', null); LS.set('table', d.tb); } return render(); }
+  if (d.tb) { ui.tbPicked = true; if (isShopTable(d.tb)) PF.equip('table', d.tb); else { PF.equip('table', null); LS.set('table', d.tb); } return render(); }
   if (d.av) { PF.equip('char', d.av); if (ui.sheet === 'pickChar') ui.sheet = PF.dailyState().can ? 'daily' : null; return render(); }
   if (d.shop) return shopTap(d.shop);
   if (d.ptab) { ui.ptab = d.ptab; return render(); }

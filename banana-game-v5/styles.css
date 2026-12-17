@@ -1798,3 +1798,20 @@ html.winter .lay.monkey { left: 71.5% !important; top: 31.2% !important; width: 
 .avatar.framed:has(.frame[data-f="fps"]) .avf { -webkit-mask: url('gifts/hole-palestine.webp') center / 125.7% 125.7% no-repeat; mask: url('gifts/hole-palestine.webp') center / 125.7% 125.7% no-repeat; }
 .home2 .logo.wide { height: auto; width: min(92cqw, 460px); margin-top: 9cqh; }
 .field > .ribbon:not(.wdy), .board .ribbon:not(.wdy):not(.lbl) { padding-top: 8px !important; padding-bottom: 4px !important; }
+
+/* ================= v72: new coin pill, banana / guard / clear buttons ================= */
+.coin-pill.cp2 { border-image: none !important; background: none !important; padding: 0 !important; min-width: 0; height: 52px; display: flex; flex-direction: row; align-items: center; gap: 0; box-shadow: none; }
+.coin-pill.cp2 .cp-ic { position: relative; z-index: 2; height: 52px; width: auto; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+.coin-pill.cp2 b { position: relative; z-index: 1; margin-inline-start: -10px; height: 30px; min-width: 70px; display: flex; align-items: center; justify-content: center; padding: 2px 12px 0 16px; border: 0 solid transparent; border-image: url('cards/ui/coin-bar.webp') 40 0 40 40 fill / 12px 0 12px 12px stretch; font-family: var(--display); font-weight: 400; font-size: 1.15rem; color: #fff3cf; text-shadow: 0 2px 0 #3a1404, 0 0 2px #3a1404; line-height: 1; }
+.coin-pill.cp2 .coin { display: none; }
+.actions .banana-btn { background: url('cards/ui/banana-wide.webp') center / 100% 100% no-repeat !important; border: 0 !important; border-image: none !important; box-shadow: none !important; min-height: 0 !important; height: auto !important; aspect-ratio: 686 / 109; padding: 0 !important; flex: 1 1 100% !important; max-width: 520px; margin-inline: auto; font-size: 0 !important; color: transparent !important; filter: drop-shadow(0 4px 2px rgba(42,22,8,.45)); }
+.actions .banana-btn::before, .actions .banana-btn::after { display: none !important; }
+.actions:has(.guard-btn) .banana-btn { background-image: url('cards/ui/banana-normal.webp') !important; aspect-ratio: 443 / 109; flex: 2 1 55% !important; }
+.actions .banana-btn:disabled { filter: grayscale(.85) brightness(.85); opacity: .6; }
+.actions .guard-btn { background: url('cards/ui/btn-guard.webp') center / contain no-repeat !important; border: 0 !important; border-image: none !important; box-shadow: none !important; min-height: 0 !important; aspect-ratio: 241 / 119; padding: 0 !important; font-size: 0 !important; flex: 1 1 30% !important; filter: drop-shadow(0 4px 2px rgba(42,22,8,.45)); }
+.actions .guard-btn::before, .actions .guard-btn::after { display: none !important; }
+.actions .snap-btn { background: url('cards/ui/btn-clear.webp') center / 100% 100% no-repeat !important; border: 0 !important; border-image: none !important; box-shadow: none !important; color: #fff !important; text-shadow: 0 2px 0 #1b2f7a, 0 0 2px #1b2f7a, 1px 1px 0 #1b2f7a, -1px -1px 0 #1b2f7a !important; padding: 4px 8px 8px !important; filter: drop-shadow(0 4px 2px rgba(42,22,8,.4)); }
+.actions .snap-btn::before, .actions .snap-btn::after { display: none !important; }
+.actions .snap-btn.on { filter: drop-shadow(0 0 10px #ffe066) brightness(1.15); }
+.actions .snap-btn:disabled { filter: grayscale(.7); opacity: .55; }
+.wordmark.wide-w { width: min(88%, 420px) !important; height: auto !important; max-height: none !important; }
