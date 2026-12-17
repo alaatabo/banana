@@ -1,3 +1,4 @@
+import { WINTER } from './season.js?v=80';
 // Original card art (SVG), drawn in code. A banana character family:
 // each card has its own banana with a prop that hints at its effect.
 
@@ -127,7 +128,7 @@ function drawnCard(name) {
 }
 
 export function backSVG() {
-  return `<img class="card-svg card-img card-back" src="${skinned('back') ? SKIN.dir + '/back' : 'cards/back'}.webp" alt="" draggable="false">`;
+  return `<img class="card-svg card-img card-back" src="${skinned('back') ? SKIN.dir + '/back' : WINTER ? 'cards/back-winter' : 'cards/back'}.webp" alt="" decoding="sync" draggable="false">`;
 }
 
 export function drawnBack() {

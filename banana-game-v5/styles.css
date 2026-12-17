@@ -1766,3 +1766,35 @@ body::before { content: ''; position: fixed; inset: -30px; background: #123826 u
 .lg-tag { padding-top: 3px !important; }
 .store-title span { padding-top: 4px !important; padding-bottom: 16px !important; }
 .store-title span { padding-top: 2px !important; padding-bottom: 22px !important; }
+
+/* ================= v68: winter (15 Dec – 31 Jan) ================= */
+html.winter .boot { background-image: url('cards/ui/loading-winter.webp'); background-color: #cfe3f2; }
+html.winter .bt-logo { content: url('cards/ui/logo-winter.webp'); top: 63%; width: min(40%, 19vh); }
+html.winter .lay.parrot { left: 0% !important; top: 24% !important; width: 25% !important; }
+html.winter .lay.monkey { left: 71.5% !important; top: 31.2% !important; width: 26.5% !important; }
+.logo.wide { width: min(92%, 440px) !important; max-height: none !important; }
+.snow { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 2; }
+.snow i { position: absolute; top: -12px; width: calc(9px * var(--s)); height: calc(9px * var(--s)); border-radius: 50%; background: #fff; opacity: .85; box-shadow: 0 0 6px rgba(255,255,255,.9); animation: snow-fall var(--d) linear infinite; }
+@keyframes snow-fall { 0% { transform: translate(0, -10px); } 50% { transform: translate(18px, 50vh); } 100% { transform: translate(-6px, 105vh); } }
+@media (prefers-reduced-motion: reduce) { .snow { display: none; } }
+
+/* v68: free table bases + pixel base */
+.base-bcl .slot .plk, .shop-base.b-bcl i, .base-bsk .slot .plk, .shop-base.b-bsk i, .base-bsd .slot .plk, .shop-base.b-bsd i, .base-bse .slot .plk, .shop-base.b-bse i, .base-bng .slot .plk, .shop-base.b-bng i, .base-bpk .slot .plk, .shop-base.b-bpk i, .base-bps .slot .plk, .shop-base.b-bps i, .base-bpx .slot .plk, .shop-base.b-bpx i { inset: -11% -13% !important; background: none !important; border: 0 solid transparent; border-image-slice: 20% fill; border-image-repeat: stretch; }
+.base-bcl .slot .plk, .shop-base.b-bcl i { border-image-source: url('gifts/base-classic.webp'); border-image-width: 20% 18.8%; }
+.base-bsk .slot .plk, .shop-base.b-bsk i { border-image-source: url('gifts/base-sky.webp'); border-image-width: 20% 19.5%; }
+.base-bsd .slot .plk, .shop-base.b-bsd i { border-image-source: url('gifts/base-sand.webp'); border-image-width: 20% 21.1%; }
+.base-bse .slot .plk, .shop-base.b-bse i { border-image-source: url('gifts/base-sea.webp'); border-image-width: 20% 19.0%; }
+.base-bng .slot .plk, .shop-base.b-bng i { border-image-source: url('gifts/base-night.webp'); border-image-width: 20% 18.8%; }
+.base-bpk .slot .plk, .shop-base.b-bpk i { border-image-source: url('gifts/base-pink.webp'); border-image-width: 20% 19.6%; }
+.base-bps .slot .plk, .shop-base.b-bps i { border-image-source: url('gifts/base-palestine.webp'); border-image-width: 20% 19.1%; }
+.base-bpx .slot .plk, .shop-base.b-bpx i { border-image-source: url('gifts/base-pixel.webp'); border-image-width: 20% 17.7%; }
+.avatar.framed:has(.frame[data-f="fpx"]) .avf { -webkit-mask: url('gifts/hole-pixel.webp') center / 151.1% 151.1% no-repeat; mask: url('gifts/hole-pixel.webp') center / 151.1% 151.1% no-repeat; }
+.avatar.framed:has(.frame[data-f="fcl"]) .avf { -webkit-mask: url('gifts/hole-classic.webp') center / 130.4% 130.4% no-repeat; mask: url('gifts/hole-classic.webp') center / 130.4% 130.4% no-repeat; }
+.avatar.framed:has(.frame[data-f="fsk"]) .avf { -webkit-mask: url('gifts/hole-sky.webp') center / 125.7% 125.7% no-repeat; mask: url('gifts/hole-sky.webp') center / 125.7% 125.7% no-repeat; }
+.avatar.framed:has(.frame[data-f="fsd"]) .avf { -webkit-mask: url('gifts/hole-sand.webp') center / 120.7% 120.7% no-repeat; mask: url('gifts/hole-sand.webp') center / 120.7% 120.7% no-repeat; }
+.avatar.framed:has(.frame[data-f="fse"]) .avf { -webkit-mask: url('gifts/hole-sea.webp') center / 132.1% 132.1% no-repeat; mask: url('gifts/hole-sea.webp') center / 132.1% 132.1% no-repeat; }
+.avatar.framed:has(.frame[data-f="fng"]) .avf { -webkit-mask: url('gifts/hole-night.webp') center / 127.3% 127.3% no-repeat; mask: url('gifts/hole-night.webp') center / 127.3% 127.3% no-repeat; }
+.avatar.framed:has(.frame[data-f="fpk"]) .avf { -webkit-mask: url('gifts/hole-pink.webp') center / 124.3% 124.3% no-repeat; mask: url('gifts/hole-pink.webp') center / 124.3% 124.3% no-repeat; }
+.avatar.framed:has(.frame[data-f="fps"]) .avf { -webkit-mask: url('gifts/hole-palestine.webp') center / 125.7% 125.7% no-repeat; mask: url('gifts/hole-palestine.webp') center / 125.7% 125.7% no-repeat; }
+.home2 .logo.wide { height: auto; width: min(92cqw, 460px); margin-top: 9cqh; }
+.field > .ribbon:not(.wdy), .board .ribbon:not(.wdy):not(.lbl) { padding-top: 8px !important; padding-bottom: 4px !important; }

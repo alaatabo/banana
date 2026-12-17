@@ -1,8 +1,8 @@
 // The player's account: bananas (coins), level, what he owns and wears,
 // daily gift, daily missions, friends. Kept on the phone, and when the player
 // signs in with Google also in Firebase under users/{uid}.
-import { getStore, isLocalOnly } from './store.js?v=77';
-import { CHARS, FRAMES } from './avatars.js?v=77';
+import { getStore, isLocalOnly } from './store.js?v=80';
+import { CHARS, FRAMES } from './avatars.js?v=80';
 
 const KEY = 'banana.profile';
 export const DAILY = [10, 15, 20, 25, 30, 40, 100];
@@ -12,7 +12,8 @@ export const BOT_CAP = 100;
 export const TABLE_GIFTS = [
   { id: 'gt1', price: 7000 }, { id: 'gt2', price: 7000 }, { id: 'gt3', price: 8500 },
   { id: 'gt5', price: 9500 },
-  { id: 'tvc', price: 12000, name: 'Vice City', src: 'gifts/table-vc.webp', set: 'vc' },
+  { id: 'tvc', price: 12000, name: 'Vice City', src: 'gifts/table-vc.webp', set: 'vc', story: 9 },
+  { id: 'tpx', price: 12000, name: 'بيكسل', src: 'gifts/table-pixel.webp', set: 'px' },
   // story tables: only from the world bosses of Banana's Journey
   { id: 'tjg', name: 'الغابة', src: 'gifts/table-jungle.webp', story: 0 },
   { id: 'gt6', name: 'النهر', story: 1 },
@@ -23,16 +24,26 @@ export const TABLE_GIFTS = [
   { id: 'tfl', name: 'الفلامنجو', src: 'gifts/table-flamingo.webp', story: 6 },
   { id: 'tvo', name: 'البركان', src: 'gifts/table-volcano.webp', story: 7 },
   { id: 'tol', name: 'بلاد الزيتون', src: 'gifts/table-olive.webp', story: 8 },
-].map((t) => (t.story != null ? { ...t, price: 0 } : t));
+].map((t) => (t.story != null && t.price == null ? { ...t, price: 0 } : t));
 // Card faces: a set may cover only some cards; the rest keep the usual face.
 export const CARD_SKINS = {
   cdef: { name: 'الأصلية', price: 0, src: 'cards/n7.webp' },
   cvc: { name: 'Vice City', price: 16000, src: 'cards/skins/vc/n7.webp', dir: 'cards/skins/vc', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n15', 'n20', 'n25', 'minus', 'buzz', 'choose', 'clear', 'copy', 'curse', 'extra', 'freeze', 'golden', 'guard', 'plus', 'swap', 'tornado', 'back'], set: 'vc' },
+  cpx: { name: 'بيكسل', price: 16000, src: 'cards/skins/px/n7.webp', dir: 'cards/skins/px', has: ['n0', 'n1', 'n2', 'n3', 'n4', 'n5', 'n6', 'n7', 'n8', 'n9', 'n10', 'n15', 'n20', 'n25', 'minus', 'buzz', 'choose', 'clear', 'copy', 'curse', 'extra', 'freeze', 'golden', 'guard', 'plus', 'swap', 'tornado', 'back'], set: 'px' },
 };
 // Card bases: the plate each card sits on at the table.
 export const BASES = {
   bdef: { name: 'الخشب', price: 0, src: 'cards/slot.webp' },
-  bvc: { name: 'Vice City', price: 7000, src: 'gifts/base-vc.webp', set: 'vc' },
+  bvc: { name: 'Vice City', price: 7000, src: 'gifts/base-vc.webp', set: 'vc', story: 9 },
+  bpx: { name: 'بيكسل', price: 7000, src: 'gifts/base-pixel.webp', set: 'px' },
+  // free, one for each colour of table
+  bcl: { name: 'الأساسية', price: 0, src: 'gifts/base-classic.webp' },
+  bsk: { name: 'سما', price: 0, src: 'gifts/base-sky.webp' },
+  bsd: { name: 'رملي', price: 0, src: 'gifts/base-sand.webp' },
+  bse: { name: 'بحر', price: 0, src: 'gifts/base-sea.webp' },
+  bng: { name: 'ليل', price: 0, src: 'gifts/base-night.webp' },
+  bpk: { name: 'بمبي', price: 0, src: 'gifts/base-pink.webp' },
+  bps: { name: 'فلسطين', price: 0, src: 'gifts/base-palestine.webp' },
   bjg: { name: 'الغابة', price: 0, src: 'gifts/base-jungle.webp', story: 0 },
   brv: { name: 'النهر', price: 0, src: 'gifts/base-river.webp', story: 1 },
   bpha: { name: 'الفراعنة', price: 0, src: 'gifts/base-pha.webp', story: 2 },
@@ -51,7 +62,7 @@ export const SHOP = [
   ...Object.entries(BASES).map(([id, b]) => ({ id, kind: 'base', ...b })),
 ];
 // Packs: every item of a set together, cheaper than buying them one by one.
-export const PACKS = [{ id: 'pvc', kind: 'pack', name: 'Vice City', set: 'vc', price: 36000 }];
+export const PACKS = [{ id: 'pvc', kind: 'pack', name: 'Vice City', set: 'vc', price: 36000 }, { id: 'ppx', kind: 'pack', name: 'بيكسل', set: 'px', price: 34000 }];
 for (const pk of PACKS) { pk.items = SHOP.filter((x) => x.set === pk.set).map((x) => x.id); pk.full = pk.items.reduce((a, id) => a + SHOP.find((x) => x.id === id).price, 0); SHOP.push(pk); }
 // What each world of Banana's Journey gives: a frame at the middle chapter boss, a table and a base at the world boss.
 export const storyItems = (w) => SHOP.filter((x) => x.story === w && x.kind !== 'pack');

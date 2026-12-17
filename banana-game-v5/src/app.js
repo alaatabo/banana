@@ -1,22 +1,23 @@
-import { learnHTML, LEARN } from './learn.js?v=77';
-import { pickBotNames } from './bot.js?v=77';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=77';
-import { onSecretTap, unlockAll } from './secret.js?v=77';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=77';
-import { wakeDances, preloadDance } from './dance.js?v=77';
-import * as PF from './profile.js?v=77';
-import * as ST from './story.js?v=77';
-import { newMx, tally } from './tally.js?v=77';
-import { Host } from './host.js?v=77';
-import { TutorialHost } from './tutorial.js?v=77';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=77';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=77';
-import * as Net from './net.js?v=77';
-import { isLocalOnly } from './store.js?v=77';
-import * as FX from './fx.js?v=77';
+import { learnHTML, LEARN } from './learn.js?v=80';
+import { pickBotNames } from './bot.js?v=80';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=80';
+import { onSecretTap, unlockAll } from './secret.js?v=80';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=80';
+import { wakeDances, preloadDance } from './dance.js?v=80';
+import * as PF from './profile.js?v=80';
+import * as ST from './story.js?v=80';
+import { newMx, tally } from './tally.js?v=80';
+import { Host } from './host.js?v=80';
+import { TutorialHost } from './tutorial.js?v=80';
+import { WINTER, snowHTML } from './season.js?v=80';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=80';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=80';
+import * as Net from './net.js?v=80';
+import { isLocalOnly } from './store.js?v=80';
+import * as FX from './fx.js?v=80';
 
 const $app = document.getElementById('app');
-const APP_DATE = '١٦ ديسمبر ٢٠٢٦';
+const APP_DATE = '١٧ ديسمبر ٢٠٢٦ (٢)';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -556,6 +557,20 @@ function animate(events, B, A, oldView) {
         });
         break;
       case 'effect':
+        // golden played by someone else: the golden monkey runs to his hand just like
+        // the 15's chameleon, but his cards stay hidden from me (only he sees them)
+        if (e.card === 'golden' && e.pid !== ui.me) FX.enqueue(async () => {
+          const h = hand(e.pid);
+          if (!h) return;
+          const z = CH() * 0.95, d = C(B.discard || A.discard || h), ch = FX.sprite('gold1', z);
+          const to = { x: C(h).x, y: C(h).y - h.height * 0.1 };
+          sfx('cGolden'); await FX.pop(ch, d);
+          ch.dataset.flip = to.x > d.x ? '1' : '';
+          const tk = FX.flicker(ch, 'gold1', 'gold2');
+          await FX.walk(ch, d, to, 700);
+          FX.sparks(to, 10, 34);
+          await FX.wait(700); clearInterval(tk); FX.vanish(ch, to);
+        });
         if (e.card === 'extra') FX.enqueue(async () => {
           // the octopus pops out of the deck, takes two cards and lays them in front
           // of the player, where he plays them from; then it goes and they stay
@@ -1134,7 +1149,7 @@ const pct = (v, of) => `${(v / of * 100).toFixed(3)}%`;
 // Home picture (943×1668) with the parrot and the monkey as separate moving pieces.
 function jungleStage(interactive) {
   const mk = (m) => (interactive ? `data-mk="${m}"` : '');
-  return `<div class="stage" aria-hidden="true"><div class="stage-in"><img class="stage-bg" src="cards/ui/home-bg.webp" alt="" draggable="false"><img class="lay parrot" ${mk('L')} src="cards/ui/parrot.webp" alt="" draggable="false"><img class="lay monkey" ${mk('R')} src="cards/ui/monkey.webp" alt="" draggable="false"></div></div>`;
+  return `<div class="stage" aria-hidden="true"><div class="stage-in"><img class="stage-bg" src="cards/ui/home-bg${WINTER ? '-winter' : ''}.webp" alt="" draggable="false"><img class="lay parrot" ${mk('L')} src="cards/ui/parrot${WINTER ? '-winter' : ''}.webp" alt="" draggable="false"><img class="lay monkey" ${mk('R')} src="cards/ui/monkey${WINTER ? '-winter' : ''}.webp" alt="" draggable="false"></div>${WINTER ? snowHTML() : ''}</div>`;
 }
 
 function screen(inner, { photo = false, cls = '' } = {}) {
@@ -1245,7 +1260,9 @@ function wearToggle(it) {
 // and going on it, or a table with cards dealt on it.
 function storyEarnText(it) {
   const at = ST.rewardStage(it.id), W = at && ST.WORLDS[at.w];
-  return W ? `اكسبها في رحلة الموزة: اهزم ${at.s === ST.MID_STAGE ? 'بوس المرحلة ٥٠' : 'بوس آخر العالم'} في عالم <b>${esc(W.name)}</b>` : 'اكسبها في رحلة الموزة';
+  const pk = it.set && PF.SHOP.find((x) => x.kind === 'pack' && x.set === it.set);
+  const or = pk ? ` — أو اشتري باكة <b>${esc(pk.name)}</b> كاملة من المتجر` : '';
+  return W ? `اكسبها في رحلة الموزة: اهزم ${at.s === ST.MID_STAGE ? 'بوس المرحلة ٥٠' : 'بوس آخر العالم'} في عالم <b>${esc(W.name)}</b>${or}` : 'اكسبها في رحلة الموزة' + or;
 }
 function earnSheet() {
   const it = PF.itemById(ui.earnId);
@@ -1441,7 +1458,7 @@ function renderHome() {
   if (!ui.sheet && PF.needsChar()) ui.sheet = 'pickChar';
   else if (!ui.sheet && !ui.dailySeen && PF.dailyState().can) { ui.dailySeen = true; ui.sheet = 'daily'; }
   $app.innerHTML = screen(`
-    <img class="logo" data-mk="logo" src="cards/ui/logo.webp" alt="بانانا" draggable="false">
+    <img class="logo ${WINTER ? 'wide' : ''}" data-mk="logo" src="cards/ui/${WINTER ? 'logo-wide-winter' : 'logo'}.webp" alt="بانانا" draggable="false">
     <div class="spacer"></div>
     <div class="me-row"><div class="me-av"><button class="avatar pick-av ${myFrame() ? 'framed' : ''}" data-go="profile" aria-label="البروفايل بتاعك">${avatarInner(myAvatar())}${frameHTML(myFrame())}</button>${PF.prof().streak && PF.prof().streak.n >= 2 ? `<span class="me-fire">🔥${fmtN(PF.prof().streak.n)}</span>` : ''}</div>
     <div class="field" style="flex:1"><span class="ribbon wdy">اسمك في اللعبة</span><input id="nm" class="wdp" maxlength="14" value="${esc(ui.name)}" placeholder="مثلاً: محمد" aria-label="اسمك">${(() => { const L = PF.level(); return `<button class="me-rk" data-go="profile">${rankBadge(L.r)}<b>${esc(PF.rankLabel(L))}</b>${PF.myTitle() ? `<small>${esc(PF.myTitle())}</small>` : ''}</button>`; })()}</div></div>${homeSheet()}
@@ -2278,8 +2295,10 @@ function bootScreen() {
   if (!B) return;
   if (/[?&]fast/.test(location.search) && !/[?&]boot/.test(location.search)) return B.remove();
   const fill = B.querySelector('.bt-fill'), coin = B.querySelector('.bt-coin'), pct = B.querySelector('.bt-pct'), tip = B.querySelector('.bt-t'), btns = B.querySelector('.bt-btns');
-  for (let i = 0; i < 9; i++) { const l = document.createElement('i'); l.className = 'bt-leaf'; l.style.left = ((10 + i * 11) % 100) + '%'; l.style.animationDuration = (6 + (i % 4)) + 's'; l.style.animationDelay = (-i * 1.3) + 's'; B.appendChild(l); }
+  if (WINTER) B.insertAdjacentHTML('beforeend', snowHTML(34));
+  else for (let i = 0; i < 9; i++) { const l = document.createElement('i'); l.className = 'bt-leaf'; l.style.left = ((10 + i * 11) % 100) + '%'; l.style.animationDuration = (6 + (i % 4)) + 's'; l.style.animationDelay = (-i * 1.3) + 's'; B.appendChild(l); }
   const TIPS = ['بنصحّي الورود…', 'بنوزّع الكروت…', 'بنكلّم القرود…', 'بنشوف سفروت…', 'بنحمي الكتكوت…', 'بنجري من الأسود…', 'اخلص يا محمود…', 'اقفل الكابوت…', 'الرجل العنكبوت…', 'زبادي بالتوت…'];
+  if (WINTER) TIPS.push('بنعمل كاكاو…', 'بنلبس الجاكيت…', 'بنبني راجل تلج…');
   const tip0 = Math.floor(Math.random() * TIPS.length);
   const MIN = 3800, t0 = performance.now();
   const close = () => { B.classList.add('out'); setTimeout(() => B.remove(), 450); };
