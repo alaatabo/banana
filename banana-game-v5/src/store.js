@@ -1,7 +1,7 @@
 // A tiny realtime-store interface with two backends:
 //  - Firebase Realtime Database (real online play, free plan)
 //  - LocalStore: tabs of one browser talking over BroadcastChannel (testing)
-import { FIREBASE } from './config.js?v=82';
+import { FIREBASE } from './config.js?v=85';
 
 const split = (path) => path.split('/').filter(Boolean);
 function getAt(obj, path) { let o = obj; for (const k of split(path)) { if (o == null) return null; o = o[k]; } return o ?? null; }
@@ -45,6 +45,7 @@ class LocalStore {
   async push(path, val) { const id = pushId(); this.apply({ type: 'set', path: path + '/' + id, val }); return id; }
   async remove(path) { this.apply({ type: 'set', path, val: null }); }
   onDisconnectRemove(path) { addEventListener('pagehide', () => this.apply({ type: 'set', path, val: null })); }
+  onConnected(cb) { const t = setTimeout(() => cb(true), 0); return () => clearTimeout(t); }
   onValue(path, cb) {
     let last;
     const l = { check: () => { const v = getAt(this.data, path); const s = JSON.stringify(v); if (s !== last) { last = s; cb(v == null ? null : JSON.parse(s)); } } };
@@ -79,6 +80,8 @@ class FireStore {
   async push(path, val) { await this.ready; const ref = this.f.push(this.r(path)); await this.f.set(ref, val); return ref.key; }
   async remove(path) { await this.ready; return this.f.remove(this.r(path)); }
   async onDisconnectRemove(path) { await this.ready; this.f.onDisconnect(this.r(path)).remove(); }
+  // fires true every time this phone (re)connects to the server, false when it drops
+  onConnected(cb) { return this.onValue('.info/connected', (v) => cb(!!v)); }
   onValue(path, cb) {
     let un = null, dead = false;
     this.ready.then(() => { if (!dead) un = this.f.onValue(this.r(path), (s) => cb(s.exists() ? s.val() : null)); });

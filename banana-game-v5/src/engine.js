@@ -370,9 +370,9 @@ const TASKS = {
       // A partner's wrong snap can take the thrown card off the floor; then its power is lost.
       if (!state.discard.includes(t.trigger)) { emit(state, { type: 'noEffect', to: 'all', card: name, taken: true }); return; }
       if (state.mode === 'team') {
+        // The partner gets a short moment to say "leave it to me"; nobody is asked anything.
         const mate = partnerOf(state, t.owner);
-        setPending(state, { kind: 'delegate', pids: [t.owner, mate.id], owner: t.owner, answers: {}, card: name, trigger: t.trigger });
-        return;
+        if (mate && !hasNoCards(mate)) { setPending(state, { kind: 'delegate', stage: 'offer', pids: [mate.id], owner: t.owner, mate: mate.id, answers: {}, card: name, trigger: t.trigger }); return; }
       }
       schedule(state, { k: 'exec', name, exec: t.owner, trigger: t.trigger });
     },
@@ -848,14 +848,22 @@ function actInner(state, pid, a, pend) {
     case 'target': state.pending = null; try { resolveTarget(state, pend, a); } catch (e) { state.pending = pend; throw e; } break;
     case 'guard': guardAction(state, pid, a, pend); break;
     case 'delegate': {
-      if (!pend.pids.includes(a.who)) fail('bad delegate');
-      pend.answers[pid] = a.who;
-      if (Object.keys(pend.answers).length < 2) return state; // wait for the other
-      const [x, y] = pend.pids.map((q) => pend.answers[q]);
-      const who = x === y ? x : pend.owner;
+      if (pend.stage === 'ask') {
+        // the card's owner answers his partner's "leave it to me"
+        const who = a.who === pend.mate ? pend.mate : pend.owner;
+        state.pending = null;
+        emit(state, { type: 'delegated', to: 'all', owner: pend.owner, exec: who });
+        schedule(state, { k: 'exec', name: pend.card, exec: who, trigger: pend.trigger });
+        break;
+      }
       state.pending = null;
-      emit(state, { type: 'delegated', to: 'all', owner: pend.owner, exec: who });
-      schedule(state, { k: 'exec', name: pend.card, exec: who, trigger: pend.trigger });
+      if (a.t === 'delegate' && a.who === pid) {
+        emit(state, { type: 'wantsIt', to: 'all', pid, owner: pend.owner, card: pend.card });
+        setPending(state, { kind: 'delegate', stage: 'ask', pid: pend.owner, owner: pend.owner, mate: pid, card: pend.card, trigger: pend.trigger });
+        break;
+      }
+      if (a.t !== 'pass' && a.t !== 'delegate') fail('bad action');
+      schedule(state, { k: 'exec', name: pend.card, exec: pend.owner, trigger: pend.trigger });
       break;
     }
     case 'snapWindow': {
@@ -1107,6 +1115,7 @@ function doSnap(state, pid, slotId) {
 function guardAction(state, pid, a, pend) {
   const t = pend.task;
   const p = player(state, pid);
+  if (a.t === 'wait') { pend.held = true; return; } // pressed Guard: a moment more to pick the card
   state.pending = null;
   if (a.t === 'noGuard') { schedule(state, t.then); return; }
   if (a.t !== 'guard') { state.pending = pend; fail('bad guard action'); }
@@ -1169,10 +1178,7 @@ export function autoAct(state, pid) {
     }
     case 'target': return act(state, pid, randomTarget(state, pend.spec, pick));
     case 'guard': return act(state, pid, { t: 'noGuard' });
-    case 'delegate': {
-      for (const q of pend.pids) if (!(q in pend.answers)) pend.answers[q] = pend.owner;
-      return act(state, pid, { t: 'delegate', who: pend.owner });
-    }
+    case 'delegate': return act(state, pid, pend.stage === 'ask' ? { t: 'delegate', who: pend.owner } : { t: 'pass' });
     case 'snapWindow': return act(state, pid, { t: 'pass' });
     case 'roundOver': return act(state, pid, { t: 'next' });
     case 'ready': return act(state, pid, { t: 'ready' });

@@ -8,10 +8,10 @@
 // rooms/{code}/presence/{pid}  true while connected
 // rooms/{code}/out/{pid}/view  JSON string of that player's view
 // rooms/{code}/out/{pid}/ev    batches of events (JSON strings)
-import { getStore, isLocalOnly } from './store.js?v=82';
-import { Host } from './host.js?v=82';
-import { pickBotNames } from './bot.js?v=82';
-import { nextBotAvatar } from './avatars.js?v=82';
+import { getStore, isLocalOnly } from './store.js?v=85';
+import { Host } from './host.js?v=85';
+import { pickBotNames } from './bot.js?v=85';
+import { nextBotAvatar } from './avatars.js?v=85';
 
 const maxSeats = (s) => (s.mode === 'team' ? 4 : s.count === 3 ? 3 : 4);
 
@@ -105,6 +105,7 @@ export async function createRoom(ctx) {
       L.seats[i] = null; save(); ctx.lobbyChanged();
     } else if (msg.type === 'act' && L.game) {
       if (!L.seats.some((x) => x && x.id === msg.from)) return;
+      if (L.game.away.has(msg.from)) { clearTimeout(awayTimers[msg.from]); L.game.setAway(msg.from, false); }
       L.game.act(msg.from, msg.a);
     }
   };
@@ -153,10 +154,13 @@ export async function createRoom(ctx) {
     game.subscribe(me, ctx.update);
   }
 
+  let vseq = 0;
   function publish(pid, view, events) {
-    const v = { ...view, deadlineIn: view.deadline ? view.deadline - Date.now() : null };
+    const v = { ...view, deadlineIn: view.deadline ? view.deadline - Date.now() : null, vseq: ++vseq };
     delete v.deadline;
-    if (events.length) st.push(`rooms/${code}/out/${pid}/ev`, JSON.stringify(events));
+    // the events travel with the table they lead to, so a phone never animates
+    // them on an older table (a Buzz card landing in a slot it can't see yet)
+    if (events.length) st.push(`rooms/${code}/out/${pid}/ev`, JSON.stringify({ ev: events, view: v }));
     st.set(`rooms/${code}/out/${pid}/view`, JSON.stringify(v));
   }
 
@@ -185,11 +189,11 @@ export async function joinRoom(ctx, code) {
   const seated = seatsNow.some((x) => x && x.id === me);
   if (meta.status === 'playing' && !seated) return ctx.error('الجيم ده بدأ خلاص.');
 
-  st.set(`rooms/${code}/presence/${me}`, true);
-  st.onDisconnectRemove(`rooms/${code}/presence/${me}`);
+  // presence is set again every time the phone reconnects (weak networks drop it)
+  const unConn = st.onConnected((up) => { if (!up) return; st.set(`rooms/${code}/presence/${me}`, true); st.onDisconnectRemove(`rooms/${code}/presence/${me}`); });
   if (!seated) st.push(`rooms/${code}/inbox`, { type: 'join', from: me, name: ctx.name(), av: ctx.avatar(), fr: ctx.frame(), uid: ctx.uid ? ctx.uid() : null });
 
-  const L = { code, isHost: false, settings: meta.settings, seats: seatsNow, unsubs: [], started: false };
+  const L = { code, isHost: false, settings: meta.settings, seats: seatsNow, unsubs: [unConn], started: false };
   const cleanup = () => L.unsubs.forEach((u) => u());
   L.updateSettings = () => {};
   L.handle = (cmd) => {
@@ -218,9 +222,20 @@ export async function joinRoom(ctx, code) {
     if (m.status === 'playing' && !L.started) { L.started = true; startGuest(); }
   }));
 
-  function startGuest() {
+  async function startGuest() {
     const lastKeyName = `banana.ev.${code}.${me}`;
     let lastKey = sessionStorage.getItem(lastKeyName) || '';
+    // Coming back (refresh, reopened app): start from the table as it is now,
+    // don't replay the whole game's moves.
+    try {
+      const old = await st.get(`rooms/${code}/out/${me}/ev`);
+      const keys = old ? Object.keys(old).sort() : [];
+      if (keys.length && keys[keys.length - 1] > lastKey) {
+        // a short gap (a quick refresh) still plays; anything longer is skipped
+        const missed = keys.filter((k) => k > lastKey);
+        if (!lastKey || missed.length > 6) lastKey = keys[keys.length - 1];
+      }
+    } catch (e) {}
     let view = null;
     const conn = {
       act: (a) => st.push(`rooms/${code}/inbox`, { type: 'act', from: me, a }),
@@ -228,6 +243,7 @@ export async function joinRoom(ctx, code) {
       isHost: false, local: false, room: code,
     };
     ctx.startGame(conn, me);
+    const fix = (v) => { v.deadline = v.deadlineIn != null ? Date.now() + v.deadlineIn : null; return v; };
     let queued = [];
     const deliver = (events) => {
       if (!view) { queued.push(...events); return; }
@@ -236,14 +252,18 @@ export async function joinRoom(ctx, code) {
     };
     L.unsubs.push(st.onValue(`rooms/${code}/out/${me}/view`, (s) => {
       if (!s) return;
-      view = JSON.parse(s);
-      view.deadline = view.deadlineIn != null ? Date.now() + view.deadlineIn : null;
+      const v = JSON.parse(s);
+      if (view && v.vseq && view.vseq && v.vseq < view.vseq) return; // older than what we show
+      view = fix(v);
       deliver([]);
     }));
     L.unsubs.push(st.onChildAdded(`rooms/${code}/out/${me}/ev`, (key, s) => {
       if (key <= lastKey) return;
       lastKey = key; sessionStorage.setItem(lastKeyName, key);
-      deliver(JSON.parse(s));
+      const m = JSON.parse(s);
+      if (Array.isArray(m)) return deliver(m);
+      if (m.view && (!view || !view.vseq || m.view.vseq >= view.vseq)) view = fix(m.view);
+      deliver(m.ev || []);
     }));
   }
 

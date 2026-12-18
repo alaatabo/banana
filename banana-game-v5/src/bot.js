@@ -8,7 +8,7 @@
 //   medium — about once every 3 laps forgets one card
 //   easy   — forgets something almost every lap, and now and then mixes up
 //            two of its own cards
-import { CARD_DEFS, NUM_EFFECT, DECK_COUNTS, BEGINNER_OUT, viewFor, eventsFor } from './engine.js?v=82';
+import { CARD_DEFS, NUM_EFFECT, DECK_COUNTS, BEGINNER_OUT, viewFor, eventsFor } from './engine.js?v=85';
 
 const val = (name) => CARD_DEFS[name].value;
 const isCmd = (name) => CARD_DEFS[name].kind === 'cmd';
@@ -277,7 +277,7 @@ export class Bot {
       case 'extra': return this.extra(p);
       case 'target': return this.target(p);
       case 'guard': return this.guard(p);
-      case 'delegate': return { t: 'delegate', who: this.delegateTo(p) };
+      case 'delegate': { const w = this.delegateTo(p); return p.stage === 'ask' ? { t: 'delegate', who: w } : w === this.pid ? { t: 'delegate', who: this.pid } : { t: 'pass' }; }
       case 'snapWindow': { const s = this.snapSlot(); return s ? { t: 'snap', slotId: s } : { t: 'pass' }; }
       case 'roundOver': return { t: 'next' };
       case 'ready': return { t: 'ready' };

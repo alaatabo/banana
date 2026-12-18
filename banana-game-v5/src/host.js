@@ -1,7 +1,7 @@
 // The host runs the engine: bots, timers, and pushing views to seats.
 // Used as-is for offline games; online play wraps it with a network layer.
-import { createGame, act, viewFor, eventsFor, RuleError } from './engine.js?v=82';
-import { Bot } from './bot.js?v=82';
+import { createGame, act, viewFor, eventsFor, RuleError } from './engine.js?v=85';
+import { Bot } from './bot.js?v=85';
 
 // Seconds per decision. `turn` applies to the player whose turn it is
 // (every step of his turn); the short prompts give everyone 5 s.
@@ -10,22 +10,22 @@ const QUICK = new Set(['guard', 'snapWindow', 'delegate']);
 
 // How long the players' screens need to show what just happened (card moves,
 // command announcements). Nobody — bot or timer — moves on before that.
-const ANNOUNCE_MS = 1900;
+const ANNOUNCE_MS = 1100;
 function paceOf(e) {
   switch (e.type) {
     case 'effect': return ANNOUNCE_MS;
     case 'targeted': return e.target !== e.by ? ANNOUNCE_MS : 0;
     case 'chose': return ANNOUNCE_MS;
-    case 'guarded': return e.self && e.ok ? ANNOUNCE_MS : 1000;
-    case 'discarded': return e.replaced ? 1400 : 900;
-    case 'filled': case 'gave': case 'swapped': case 'snap': case 'markerOff': case 'plus': case 'freeze': case 'peeked': case 'guardUsed': return 1000;
-    case 'shuffled': case 'tornado': return 1300;
+    case 'guarded': return e.self && e.ok ? ANNOUNCE_MS : 700;
+    case 'discarded': return e.replaced ? 950 : 650;
+    case 'filled': case 'gave': case 'swapped': case 'snap': case 'markerOff': case 'plus': case 'freeze': case 'peeked': case 'guardUsed': return 700;
+    case 'shuffled': case 'tornado': return 900;
     default: return 0;
   }
 }
 
 export class Host {
-  constructor({ mode, players, timed = true, seed = Date.now() & 0x7fffffff, botDelay = 900, onError, rounds, beginner = false, mods = null, turnSecs = 0 }) {
+  constructor({ mode, players, timed = true, seed = Date.now() & 0x7fffffff, botDelay = 550, onError, rounds, beginner = false, mods = null, turnSecs = 0 }) {
     this.state = createGame({ mode, players, seed, rounds, beginner, mods });
     this.timed = timed;
     this.turnSecs = turnSecs;
@@ -79,6 +79,7 @@ export class Host {
 
   act(pid, action) {
     if (action && action.t === 'emote') return this.emote(pid, action);
+    if (action && action.t === 'hurry') return this.hurry(pid);
     try {
       act(this.state, pid, action);
     } catch (e) {
@@ -86,6 +87,19 @@ export class Host {
       this.onError(e);
       return { ok: false, error: 'internal' };
     }
+    this.afterChange();
+    return { ok: true };
+  }
+
+  // Someone else taps the table during a short window (snap, Guard, "leave it
+  // to me"): the window ends now, like the next player picking up a card.
+  hurry(pid) {
+    const p = this.state.pending;
+    if (!p) return { ok: false };
+    const win = p.kind === 'snapWindow' || (p.kind === 'guard' && !p.held) || (p.kind === 'delegate' && p.stage === 'offer');
+    const owners = this.waitingOn();
+    if (!win || owners.includes(pid)) return { ok: false };
+    for (const q of owners) { try { act(this.state, q, { t: 'timeout' }); } catch (e) { if (!(e instanceof RuleError)) this.onError(e); } }
     this.afterChange();
     return { ok: true };
   }
@@ -154,10 +168,12 @@ export class Host {
       this.pushAll();
       return;
     }
-    // The partner's chance to snap is short and never waits for an answer.
-    const snapOnly = p.kind === 'snapWindow';
-    if (!this.timed && !snapOnly) return;
-    const secs = snapOnly ? (this.pacing ? 2.5 : 0.2) : QUICK.has(p.kind) ? TIMERS.quick : this.turnSecs || TIMERS.turn;
+    // Short windows (snap, Guard, "leave it to me") never wait for an answer:
+    // if nobody presses in time the game just goes on.
+    const win = p.kind === 'snapWindow' ? 2.5 : p.kind === 'guard' && !p.held ? 2.5 : p.kind === 'delegate' && p.stage === 'offer' ? 2.5 : 0;
+    if (!this.timed && !win) return;
+    // once Guard is pressed there is no hurry: only the normal turn clock (timed games)
+    const secs = win ? (this.pacing ? win : 0.2) : p.kind === 'guard' ? this.turnSecs || TIMERS.turn : QUICK.has(p.kind) ? TIMERS.quick : this.turnSecs || TIMERS.turn;
     const slack = this.slack();
     this.deadline = Date.now() + slack + secs * 1000;
     this.timer = setTimeout(() => {

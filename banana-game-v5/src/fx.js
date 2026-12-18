@@ -1,8 +1,15 @@
 // Card motion: every change on the table is shown as cards flying from where
 // they were to where they are now, glowing on the way and for a moment after.
-import { cardSVG, backSVG } from './cards.js?v=82';
+import { cardSVG, backSVG } from './cards.js?v=85';
 
 const reduce = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+// Speed settings: animals play shorter than they used to, can be hidden
+// (cards still move), and a tap on the table finishes whatever is playing.
+export const opts = { noAnimals: false, skip: false };
+const A = (ms) => (opts.skip ? 1 : Math.round(ms * (opts.noAnimals ? 0.3 : 0.55))); // animal moves
+const W = (ms) => (opts.skip ? 0 : Math.round(ms * (opts.noAnimals ? 0.35 : 0.6))); // pauses in a show
+const K = (ms) => (opts.skip ? 1 : ms); // card moves keep their speed
+export function skipAll() { if (pending > 0) { opts.skip = true; document.getAnimations && document.getAnimations().forEach((a) => { try { if (a.effect && a.effect.target && a.effect.target.closest && a.effect.target.closest('#fx')) a.finish(); } catch (e) {} }); } }
 let layer = null;
 function fxLayer() {
   if (!layer) { layer = document.createElement('div'); layer.id = 'fx'; document.body.appendChild(layer); }
@@ -40,8 +47,8 @@ export function fly(a, b, { face = null, flipTo, dur = 560, delay = 0 } = {}) {
     { transform: at(ca, 0.9, 0), opacity: 0.2 },
     { transform: at(mid, 1.25, (cb.x - ca.x) > 0 ? 10 : -10), opacity: 1, offset: 0.5 },
     { transform: at(cb, 1, 0), opacity: 1 },
-  ], { duration: dur, delay, easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
-  if (flipTo !== undefined) setTimeout(() => { el.innerHTML = flipTo === 'back' || !flipTo ? backSVG() : cardSVG(flipTo); }, delay + dur / 2);
+  ], { duration: K(dur), delay: K(delay), easing: 'cubic-bezier(.3,.7,.3,1)', fill: 'both' });
+  if (flipTo !== undefined) setTimeout(() => { el.innerHTML = flipTo === 'back' || !flipTo ? backSVG() : cardSVG(flipTo); }, K(delay) + K(dur) / 2);
   return anim.finished.catch(() => {}).then(() => el.remove());
 }
 
@@ -67,8 +74,8 @@ export function flyShow(a, b, face, { dur = 1500 } = {}) {
     { transform: at(cb, 1), offset: 0.82 },
     { transform: at(cb, 1) + ' scaleX(0)', offset: 0.91 },
     { transform: at(cb, 1), offset: 1 },
-  ], { duration: dur, easing: 'ease-in-out', fill: 'both' });
-  setTimeout(() => { el.innerHTML = backSVG(); }, dur * 0.91);
+  ], { duration: K(dur), easing: 'ease-in-out', fill: 'both' });
+  setTimeout(() => { el.innerHTML = backSVG(); }, K(dur) * 0.91);
   return anim.finished.catch(() => {}).then(() => el.remove());
 }
 
@@ -78,17 +85,17 @@ export function popCommand(name) {
   el.className = 'cmd-pop';
   el.innerHTML = cardSVG(name);
   fxLayer().appendChild(el);
-  return new Promise((res) => setTimeout(() => { el.remove(); res(); }, 1100));
+  return new Promise((res) => setTimeout(() => { el.remove(); res(); }, W(1100)));
 }
 
-export const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : ms));
+export const wait = (ms) => new Promise((r) => setTimeout(r, reduce ? 0 : W(ms)));
 
 // Sequential queue so several moves in a row are each visible.
 let chain = Promise.resolve();
 let pending = 0;
 export function enqueue(fn) {
   pending++;
-  chain = chain.then(fn).catch((e) => console.error(e)).then(() => { pending--; });
+  chain = chain.then(fn).catch((e) => console.error(e)).then(() => { pending--; if (!pending) opts.skip = false; });
   return chain;
 }
 export const busy = () => pending > 0;
@@ -102,7 +109,7 @@ export function announce({ html, title, desc, hot, cc }) {
   el.querySelector('.a-title').textContent = title;
   el.querySelector('.a-desc').textContent = desc;
   fxLayer().appendChild(el);
-  const ms = /[?&]fast/.test(location.search) ? 300 : 3000; // tests run fast
+  const ms = /[?&]fast/.test(location.search) ? 300 : opts.skip ? 0 : opts.noAnimals ? 1400 : 1800; // tests run fast
   return new Promise((res) => setTimeout(() => { el.classList.add('out'); setTimeout(() => { el.remove(); res(); }, 250); }, ms));
 }
 
@@ -174,7 +181,7 @@ export function cmdFly(fromEl, toEls, face, label, { hot = false } = {}) {
       const bx = b.left + b.width / 2, by = b.top + b.height / 2;
       frames.push({ transform: at(bx, by, 0.9), opacity: 1, offset: 0.88 }, { transform: at(bx, by, 0.5), opacity: 0, offset: 1 });
     } else frames.push({ transform: at(cx, cy, 1.4), opacity: 0, offset: 1 });
-    return el.animate(frames, { duration: 1500, easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {}).then(() => {
+    return el.animate(frames, { duration: W(1500), easing: 'ease-in-out', fill: 'forwards' }).finished.catch(() => {}).then(() => {
       el.remove();
       if (t) t.animate([{ transform: 'scale(1)' }, { transform: 'scale(1.18)' }, { transform: 'scale(1)' }], { duration: 350 });
     });
@@ -190,6 +197,7 @@ export function sprite(name, size = 74) {
   const el = document.createElement('img');
   el.src = `cards/chars/${name}.webp`; el.className = 'chr'; el.alt = '';
   el.style.height = size + 'px';
+  if (opts.noAnimals) el.style.visibility = 'hidden';
   fxLayer().appendChild(el);
   return el;
 }
@@ -200,14 +208,14 @@ export function move(el, a, b, dur = 500, { lift = 30, ease = 'ease-in-out', fro
   if (reduce) return Promise.resolve();
   const mid = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - lift };
   return el.animate([{ transform: put(el, a.x, a.y, from) }, { transform: put(el, mid.x, mid.y, to || from) }, { transform: put(el, b.x, b.y, to) }],
-    { duration: dur, easing: ease, fill: 'forwards' }).finished.catch(() => {});
+    { duration: A(dur), easing: ease, fill: 'forwards' }).finished.catch(() => {});
 }
 export function pop(el, at) {
   el.style.transform = put(el, at.x, at.y);
   return el.animate([{ transform: put(el, at.x, at.y, 'scale(0)') }, { transform: put(el, at.x, at.y, 'scale(1.15)'), offset: 0.7 }, { transform: put(el, at.x, at.y, 'scale(1)') }], { duration: 240, fill: 'forwards' }).finished.catch(() => {});
 }
 export function vanish(el, at) {
-  return el.animate([{ transform: put(el, at.x, at.y, 'scale(1)'), opacity: 1 }, { transform: put(el, at.x, at.y, 'scale(.3)'), opacity: 0 }], { duration: 200, fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
+  return el.animate([{ transform: put(el, at.x, at.y, 'scale(1)'), opacity: 1 }, { transform: put(el, at.x, at.y, 'scale(.3)'), opacity: 0 }], { duration: A(200), fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove());
 }
 export function shakeScreen() {
   const a = document.getElementById('app');
@@ -246,7 +254,7 @@ export function charFly(fromEl, toEls, face, label, { hot = false, char, size = 
   card.innerHTML = cardSVG(face) + (label ? `<span class="cf-lbl">${label}</span>` : '');
   fxLayer().appendChild(card);
   const at = (x, y, sc) => `translate(${x - w / 2}px, ${y - h / 2}px) scale(${sc})`;
-  const grow = card.animate([{ transform: at(ax, ay, 0.8), opacity: 0.6 }, { transform: at(cx, cy, 1.7), opacity: 1, offset: 0.45 }, { transform: at(cx, cy, 1.7), opacity: 1 }], { duration: 650, easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
+  const grow = card.animate([{ transform: at(ax, ay, 0.8), opacity: 0.6 }, { transform: at(cx, cy, 1.7), opacity: 1, offset: 0.45 }, { transform: at(cx, cy, 1.7), opacity: 1 }], { duration: W(650), easing: 'ease-out', fill: 'forwards' }).finished.catch(() => {});
   return grow.then(async () => {
     const targets = (toEls || []).filter(Boolean);
     card.animate([{ opacity: 1 }, { opacity: 0, transform: at(cx, cy, 1.2) }], { duration: 260, fill: 'forwards' }).finished.catch(() => {}).then(() => card.remove());
@@ -295,10 +303,10 @@ export function carry(spr, a, b, { face = null, flipTo, dur = 1100, lift = 50, w
     cf.push({ transform: `translate(${x - w / 2}px, ${y - h / 2}px) scale(${1 + 0.15 * env}) rotate(${rot * 0.6}deg)`, offset: t });
     sf.push({ transform: put(spr, x, y - h * (1 + 0.15 * env) * 0.5 - sh * hold * 0.5, `rotate(${rot}deg)`), offset: t });
   }
-  const o = { duration: dur, easing: 'linear', fill: 'forwards' };
+  const o = { duration: A(dur), easing: 'linear', fill: 'forwards' };
   const p1 = el.animate(cf, o).finished.catch(() => {});
   spr.animate(sf, o);
-  if (flipTo !== undefined) setTimeout(() => { el.innerHTML = flipTo === 'back' || !flipTo ? backSVG() : cardSVG(flipTo); }, dur);
+  if (flipTo !== undefined) setTimeout(() => { el.innerHTML = flipTo === 'back' || !flipTo ? backSVG() : cardSVG(flipTo); }, A(dur));
   return p1.then(() => wait(flipTo !== undefined ? 160 : 0)).then(() => el.remove());
 }
 // Where a character carrying a card stands over rect at (card sized for rect b).
@@ -318,7 +326,7 @@ export function eyes(spr, pts, rel, times = 4) {
     const kf = [];
     for (let i = 0; i < times; i++) kf.push({ opacity: 0, transform: 'scale(.6)' }, { opacity: 1, transform: 'scale(1.25)' });
     kf.push({ opacity: 0, transform: 'scale(.6)' });
-    return d.animate(kf, { duration: times * 420, easing: 'ease-in-out' }).finished.catch(() => {}).then(() => d.remove());
+    return d.animate(kf, { duration: A(times * 420), easing: 'ease-in-out' }).finished.catch(() => {}).then(() => d.remove());
   });
   return Promise.all(ps);
 }
@@ -338,7 +346,7 @@ export function showAt(r, face, sc = 1.3) {
       { transform: T(sc), opacity: 1, filter: 'none' },
       { transform: T(sc * 1.05), opacity: 0.85, filter: 'sepia(1) brightness(1.25) blur(1px)', offset: 0.35 },
       { transform: T(sc * 0.55) + ' rotate(10deg)', opacity: 0, filter: 'sepia(1) blur(7px)' },
-    ], { duration: 700, easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove()),
+    ], { duration: W(700), easing: 'ease-in', fill: 'forwards' }).finished.catch(() => {}).then(() => el.remove()),
   };
 }
 export const place = put;
@@ -350,5 +358,5 @@ export function walk(el, a, b, dur = 1000, { step = 7, steps } = {}) {
     const t = i / N, bob = -Math.abs(Math.sin(t * Math.PI * n)) * step;
     kf.push({ transform: put(el, a.x + (b.x - a.x) * t, a.y + (b.y - a.y) * t + bob, `rotate(${Math.sin(t * Math.PI * n * 2) * 4}deg)`) });
   }
-  return el.animate(kf, { duration: dur, easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
+  return el.animate(kf, { duration: A(dur), easing: 'linear', fill: 'forwards' }).finished.catch(() => {});
 }

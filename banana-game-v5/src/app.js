@@ -1,23 +1,23 @@
-import { learnHTML, LEARN } from './learn.js?v=82';
-import { pickBotNames } from './bot.js?v=82';
-import { play as sfx, soundOn, setSound } from './sfx.js?v=82';
-import { onSecretTap, unlockAll } from './secret.js?v=82';
-import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=82';
-import { wakeDances, preloadDance } from './dance.js?v=82';
-import * as PF from './profile.js?v=82';
-import * as ST from './story.js?v=82';
-import { newMx, tally } from './tally.js?v=82';
-import { Host } from './host.js?v=82';
-import { TutorialHost } from './tutorial.js?v=82';
-import { WINTER, snowHTML } from './season.js?v=82';
-import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=82';
-import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=82';
-import * as Net from './net.js?v=82';
-import { isLocalOnly } from './store.js?v=82';
-import * as FX from './fx.js?v=82';
+import { learnHTML, LEARN } from './learn.js?v=85';
+import { pickBotNames } from './bot.js?v=85';
+import { play as sfx, soundOn, setSound } from './sfx.js?v=85';
+import { onSecretTap, unlockAll } from './secret.js?v=85';
+import { CHARS, FRAMES, avatarInner, frameHTML, dancerHTML, BOT_AVATARS, isLegend } from './avatars.js?v=85';
+import { wakeDances, preloadDance } from './dance.js?v=85';
+import * as PF from './profile.js?v=85';
+import * as ST from './story.js?v=85';
+import { newMx, tally } from './tally.js?v=85';
+import { Host } from './host.js?v=85';
+import { TutorialHost } from './tutorial.js?v=85';
+import { WINTER, snowHTML } from './season.js?v=85';
+import { cardSVG, backSVG, CARD_INFO, CARD_DESC, setCardSkin } from './cards.js?v=85';
+import { NUM_EFFECT, DECK_COUNTS } from './engine.js?v=85';
+import * as Net from './net.js?v=85';
+import { isLocalOnly } from './store.js?v=85';
+import * as FX from './fx.js?v=85';
 
 const $app = document.getElementById('app');
-const APP_DATE = '١٧ ديسمبر ٢٠٢٦ (٣)';
+const APP_DATE = '١٨ ديسمبر ٢٠٢٦ (٣)';
 const APP_V = 22; // keep in step with the cache name in sw.js
 const LS = {
   get(k, d) { try { const v = localStorage.getItem('banana.' + k); return v == null ? d : JSON.parse(v); } catch { return d; } },
@@ -93,7 +93,7 @@ function banner(text, ms = 1100) {
   ui.banner = text;
   setTimeout(() => { if (ui.banner === text) { ui.banner = null; render(); } }, ms);
 }
-function buzz() { try { navigator.vibrate && navigator.vibrate(40); } catch {} }
+function buzz() { try { navigator.vibrate && navigator.vibrate([70, 50, 70]); } catch {} }
 
 // ------------------------------------------------------------ incoming updates
 // Updates are applied in order. When a card's power is played, the big
@@ -259,7 +259,7 @@ function applyUpdate(view, events) {
   const key = view.pending ? JSON.stringify([view.pending.kind, view.pending.step, view.pending.card, view.pending.spec, view.pending.cards && view.pending.cards.length]) : '';
   if (key !== ui.selKey) { ui.selKey = key; ui.sel = {}; }
   if (!wasMyTurn && view.pending && view.pending.kind === 'turn') { buzz(); sfx('turn'); }
-  if (view.pending && ['guard', 'delegate'].includes(view.pending.kind)) buzz();
+  if (view.pending && ['guard', 'delegate'].includes(view.pending.kind) && ui.selKey !== ui.buzzKey) { ui.buzzKey = ui.selKey; buzz(); }
   // Hide cards that are about to fly in, so they land instead of popping up.
   if (before) planGhosts(events);
   render();
@@ -814,7 +814,7 @@ function startBots() {
   LS.set('lastBots', botNames);
   const players = [{ id: 'me', name: ui.name || 'أنا', av: myAvatar(), fr: myFrame() }];
   for (let i = 1; i < n; i++) players.push({ id: 'b' + i, name: botNames[i - 1], bot: s.level, av: 'bot' + (i - 1) });
-  const host = new Host({ mode: s.mode, players, timed: s.timed, rounds: validRounds(s.rounds), beginner: !!s.beginner, botDelay: /fast/.test(location.search) ? 40 : 900 });
+  const host = new Host({ mode: s.mode, players, timed: s.timed, rounds: validRounds(s.rounds), beginner: !!s.beginner, botDelay: /fast/.test(location.search) ? 40 : 550 });
   ui.me = 'me';
   ui.conn = { act: (a) => host.act('me', a), leave: () => host.destroy(), isHost: true, host, local: true };
   ui.screen = 'game';
@@ -861,7 +861,7 @@ function startStory(w, i) {
   const players = [{ id: 'me', name: ui.name || 'أنا', av: myAvatar(), fr: myFrame() }];
   const bImg = ST.bossImg(st);
   st.bots.forEach((lv, k) => players.push({ id: 'b' + (k + 1), name: boss && k === 2 ? boss : names[k], bot: lv, av: boss && k === 2 && bImg ? 'boss:' + bImg : 'bot' + k }));
-  const host = new Host({ mode: 'solo', players, timed: st.timed, turnSecs: st.turnSecs, rounds: st.rounds, beginner: st.beginner, mods: st.mods, botDelay: /fast/.test(location.search) ? 40 : 900 });
+  const host = new Host({ mode: 'solo', players, timed: st.timed, turnSecs: st.turnSecs, rounds: st.rounds, beginner: st.beginner, mods: st.mods, botDelay: /fast/.test(location.search) ? 40 : 550 });
   ui.story = { w, i, table: W.table }; ui.storyRes = null; ui.turnSecs = st.turnSecs || 0; ui.sheet = null;
   ui.me = 'me';
   ui.conn = { act: (a) => host.act('me', a), leave: () => host.destroy(), isHost: true, host, local: true };
@@ -1131,6 +1131,7 @@ function seg(name, options, value) {
 }
 
 const ICON = {
+  paw: '<svg width="26" height="26" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><ellipse cx="6" cy="10" rx="2.2" ry="2.8"/><ellipse cx="10" cy="6" rx="2.2" ry="2.8"/><ellipse cx="14" cy="6" rx="2.2" ry="2.8"/><ellipse cx="18" cy="10" rx="2.2" ry="2.8"/><path d="M12 11c-3 0-6 4-6 6.5 0 2 1.6 2.5 3 2.2 1.2-.3 2-.7 3-.7s1.8.4 3 .7c1.4.3 3-.2 3-2.2C18 15 15 11 12 11z"/><path class="pw-x" d="M3 3l18 18" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/></svg>',
   book: '<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5c3-1 6-1 8 1 2-2 5-2 8-1v14c-3-1-6-1-8 1-2-2-5-2-8-1z"/><path d="M12 6v14"/></svg>',
   back: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>',
   goals: '<svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2"/><path d="M9 8l1.5 1.5L13 7M9 14l1.5 1.5L13 13M15 8h1M15 14h1"/></svg>',
@@ -1473,7 +1474,8 @@ function renderHome() {
     <button class="ic-btn daily-ic" data-sheet="missions" aria-label="مهام النهارده"><img src="cards/ui/btn/daily.webp" alt="" draggable="false">${PF.missionsReady() ? `<i class="badge">${PF.missionsReady()}</i>` : ''}</button>
     <div class="ver">آخر تحديث: ${APP_DATE}</div>
     ${coinPill()}
-    <button class="round snd-home" data-ui="sound" aria-label="${soundOn() ? 'اقفل الصوت' : 'شغّل الصوت'}">${soundOn() ? ICON.snd : ICON.mute}</button>`, { photo: true, cls: 'home' });
+    <button class="round snd-home" data-ui="sound" aria-label="${soundOn() ? 'اقفل الصوت' : 'شغّل الصوت'}">${soundOn() ? ICON.snd : ICON.mute}</button>
+    <button class="round anim-home ${FX.opts.noAnimals ? 'off' : ''}" data-ui="animals" aria-label="${FX.opts.noAnimals ? 'شغّل الحيوانات' : 'اقفل الحيوانات'}">${ICON.paw}</button>`, { photo: true, cls: 'home' });
 }
 
 function renderBotSetup() {
@@ -1646,9 +1648,9 @@ function statusText() {
     const who = `<b>${esc(pname(w))}</b>`;
     switch (v.waitingKind) {
       case 'turn': return `دور ${who}`;
-      case 'guard': return `${who} بيقرر يستخدم Guard ولا لأ`;
+      case 'guard': return '';
       case 'snapWindow': return `${who} ممكن يبصّر دلوقتي`;
-      case 'delegate': return 'الفريق بيختار مين ينفذ';
+      case 'delegate': return v.waitingKind === 'delegate' && v.waitingOn[0] && v.players.find((x) => x.id === v.waitingOn[0]) ? '' : '';
       case 'target': return `${who} بيختار…`;
       case 'roundOver': return 'مستنيين الجولة الجاية';
       case 'ready': return `مستنيين: ${v.waitingOn.map((q) => esc(pname(q))).join('، ')}`;
@@ -1666,7 +1668,8 @@ function statusText() {
     case 'hold': return p.from === 'deck' ? 'بدّله بكارت من كروتك، أو ارميه' : 'اختار الكارت اللي هتبدّله';
     case 'extra': return sel.extraIdx == null ? 'Extra: اختار كارت من الاتنين' : 'اضغط على كارت تبدّله، أو ارمي';
     case 'snapWindow': return `معاك <b>${cardName(p.top)}</b>؟ دوس على كارتك بسرعة وبصّر!`;
-    case 'guard': return `<b>${esc(pname(p.by))}</b> هيعمل ${p.option ? 'Choose · ' + (OPTION_EN[p.option] || '') : cardName(p.card)} عليك! معاك Guard توقفه؟`;
+    case 'guard': return `<b>${esc(pname(p.by))}</b> هيعمل ${p.option ? 'Choose · ' + (OPTION_EN[p.option] || '') : cardName(p.card)} عليك! معاك Guard؟ دوس بسرعة`;
+    case 'delegate': return p.stage === 'ask' ? '<b>صاحبك عايز يلعب الأمر</b>' : `<b>${esc(pname(p.owner))}</b> رمى ${cardName(p.card)} — عايز تلعبه إنت؟ دوس «سيبهولي»`;
     case 'target': {
       if (p.step === 'tornadoPick') return `الكومة فيها ${p.spec.n} بس — اختار ${p.spec.n} كروت تتغيّر`;
       if (p.spec.type === 'swap' && sel.mine) return 'دلوقتي اختار كارت عند لاعب تاني';
@@ -1806,7 +1809,9 @@ function actionsHTML() {
     case 'ready':
       return p.answered ? '' : '<button class="plank gold ready-btn" data-a="ready">حفظتهم — جاهز</button>';
     case 'guard':
-      return sel.mode === 'guard' ? '<button class="plank cream" data-ui="guard-cancel">رجوع</button>' : `<button class="plank cream" data-a="noGuard">كمّل</button><button class="plank pinky" data-ui="guard-mode">أوقفه بالـ Guard</button>`;
+      return sel.mode === 'guard' ? '<button class="plank cream" data-a="noGuard">سيبه يتنفذ</button>' : '<button class="plank pinky guard-btn hot" data-ui="guard-mode" aria-label="Guard"></button>';
+    case 'delegate':
+      return p.stage === 'offer' ? '<button class="plank gold leave-me" data-ui="leave-me">سيبهولي</button>' : '';
     case 'turn': {
       const canBanana = !v.banana && !v.lastLap && me.turnsPlayed >= 3;
       const top = v.discardTop;
@@ -1814,7 +1819,7 @@ function actionsHTML() {
         <button class="plank wood" data-a="take" ${top && CARD_INFO[top].tier !== 'cmd' ? '' : 'disabled'}>خد من الأرض</button>
         ${snapBtn()}
         ${me.slots.some((x) => x.plus > 0 || x.frozen) ? `<button class="plank pinky guard-btn" data-ui="gr1" aria-label="Guard"></button>` : ''}
-        ${!v.lastLap || v.banana ? `<button class="plank gold banana-btn" data-a="banana" ${canBanana ? '' : 'disabled'} aria-label="${canBanana ? 'بانانا!' : v.banana ? 'بانانا اتقالت' : `بانانا بعد ${3 - me.turnsPlayed} ${3 - me.turnsPlayed === 1 ? 'دور' : 'أدوار'}`}"></button>` : ''}`;
+        ${!v.lastLap || v.banana ? `<button class="plank gold banana-btn" data-ban="1" ${canBanana ? '' : 'disabled'} aria-label="${canBanana ? 'بانانا!' : v.banana ? 'بانانا اتقالت' : `بانانا بعد ${3 - me.turnsPlayed} ${3 - me.turnsPlayed === 1 ? 'دور' : 'أدوار'}`}"></button>` : ''}`;
     }
     case 'hold':
       return p.from === 'deck' ? `<button class="plank wood" data-a="throw">ارمي${effectNote(p.name)}</button>${CARD_INFO[p.name].tier === 'cmd' && p.name !== 'guard' ? `<button class="plank pinky" data-ui="selfg">${sel.mode === 'selfg' ? 'إلغاء' : 'ارفضه بالـ Guard'}</button>` : ''}` : '';
@@ -1862,6 +1867,7 @@ function sheetHTML() {
       <div class="opts">
         <button class="opt" data-sheet="learn"><b>ازاي ألعب؟</b><span>شرح بسيط للعبة خطوة بخطوة</span></button>
         <button class="opt" data-ui="sound"><b>الأصوات: ${soundOn() ? 'شغالة 🔊' : 'مقفولة 🔇'}</b><span>دوس عشان ${soundOn() ? 'تقفلها' : 'تشغلها'}</span></button>
+        <button class="opt" data-ui="animals"><b>الحيوانات: ${FX.opts.noAnimals ? 'مقفولة' : 'شغالة 🐾'}</b><span>${FX.opts.noAnimals ? 'الكروت بتتحرك عادي من غير حيوانات — دوس عشان ترجّعها' : 'دوس عشان تقفلها: الكروت هتتحرك عادي من غير حيوانات'}</span></button>
         <div class="opt-row"><button class="opt" data-sheet="table"><b>غيّر الترابيزة</b><span>الألوان واللي معاك من المتجر</span></button><button class="opt" data-sheet="bases"><b>غيّر قاعدة الكروت</b><span>القواعد اللي معاك</span></button></div>
         <button class="opt" data-sheet="rules-mini"><b>الكروت</b><span>شوف كل كارت بيعمل إيه</span></button>
         <button class="opt" data-ui="leave"><b>اخرج من الجيم</b><span>${ui.conn && ui.conn.local ? 'الجيم هيتقفل' : ui.conn && ui.conn.isHost ? 'إنت صاحب الأوضة — لو خرجت الجيم هيتقفل للكل' : 'روبوت هيلعب مكانك لحد ما ترجع بالكود'}</span></button>
@@ -1894,13 +1900,12 @@ function sheetHTML() {
     return '';
   }
   if (p.kind === 'delegate') {
-    if (p.answered) return '';
-    const mate = v.players.find((x) => x.id !== ui.me && x.team === meP().team);
-    const owner = p.owner === ui.me;
+    if (p.stage !== 'ask') return '';
+    const mate = v.players.find((x) => x.id === p.mate);
     return `<div class="sheet-bg"><div class="sheet sheet-dark" ${ccOf(p.card)}>
-      <div class="plate"><h2>${cardName(p.card)}: مين ينفذ؟</h2></div><p class="psub">${owner ? 'إنت رميت الكارت.' : `${esc(pname(p.owner))} رمى الكارت.`} اللي ينفذ بينفذه على كروته هو. لو اختلفتوا، صاحب الكارت هو اللي ينفذ.</p>
+      <div class="plate"><h2>صاحبك عايز يلعب الأمر</h2></div><p class="psub"><b>${esc(mate ? mate.name : '')}</b> عايز يلعب ${cardName(p.card)} بدالك. مين يلعب؟</p>
       <div class="float-wrap"><div class="float-card small">${cardSVG(p.card)}</div></div>
-      <div class="row"><button class="plank ${hasCC(p.card) ? `gem g-${p.card}` : 'gold'}" data-delegate="${ui.me}">أنا</button><button class="plank cream" data-delegate="${mate.id}">${esc(mate.name)}</button></div>
+      <div class="row"><button class="plank ${hasCC(p.card) ? `gem g-${p.card}` : 'gold'}" data-delegate="${ui.me}">أنا</button><button class="plank cream" data-delegate="${p.mate}">${esc(mate ? mate.name : 'شريكي')}</button></div>
     </div></div>`;
   }
   if (p.kind === 'target' && p.spec.type === 'option') {
@@ -2035,7 +2040,8 @@ function startTimerBar() {
   cancelAnimationFrame(timerRAF);
   const v = ui.view;
   if (!v || !v.deadline) return;
-  const total = v.waitingKind === 'snapWindow' ? 2500 : ['guard', 'delegate'].includes(v.waitingKind) ? 8000 : (ui.turnSecs || 15) * 1000;
+  const pk = v.pending || {};
+  const total = v.waitingKind === 'snapWindow' ? 2500 : v.waitingKind === 'guard' ? (pk.held ? 5000 : 2500) : v.waitingKind === 'delegate' ? (pk.stage === 'ask' ? 8000 : 2000) : (ui.turnSecs || 15) * 1000;
   const tick = () => {
     const left = Math.max(0, ui.view.deadline - Date.now());
     const f = Math.min(1, left / total);
@@ -2160,11 +2166,45 @@ function ownerSheet() {
     <button class="plank gold" data-pin="1">تمام</button></div></div></div>`;
 }
 
+// A tap anywhere during a show finishes it at once.
+// My short window (snap / Guard / "leave it to me"): a tap anywhere else
+// means "no thanks" and the game goes on at once. A tap also finishes a show.
+document.addEventListener('pointerdown', (ev) => {
+  if (ui.screen !== 'game') return;
+  if (FX.busy()) FX.skipAll();
+  const p = ui.view && ui.view.pending;
+  if (!p || !ui.conn || ui.sheet) return;
+  const t = ev.target;
+  if (p.kind === 'snapWindow' && !t.closest('[data-slot]')) send({ t: 'pass' });
+  else if (p.kind === 'guard' && !p.held && ui.sel.mode !== 'guard' && !t.closest('[data-ui="guard-mode"]')) send({ t: 'noGuard' });
+  else if (p.kind === 'delegate' && p.stage === 'offer' && !t.closest('[data-ui="leave-me"]')) send({ t: 'pass' });
+}, true);
+function hint(msg) {
+  const h = document.createElement('div'); h.className = 'quick-hint'; h.textContent = msg; document.body.appendChild(h);
+  setTimeout(() => h.remove(), 1600);
+}
+// Banana needs a long press, so nobody says it by mistake.
+let bananaHold = null;
+document.addEventListener('pointerdown', (ev) => {
+  const b = ev.target.closest && ev.target.closest('.banana-btn');
+  if (!b || b.disabled || ui.screen !== 'game') return;
+  b.classList.add('holding');
+  clearTimeout(bananaHold);
+  bananaHold = setTimeout(() => { bananaHold = null; b.classList.remove('holding'); buzz(); send({ t: 'banana' }); }, 700);
+});
+const bananaUp = () => {
+  if (!bananaHold) return;
+  clearTimeout(bananaHold); bananaHold = null;
+  const b = $app.querySelector('.banana-btn.holding');
+  if (b) { b.classList.remove('holding'); b.classList.add('nudge'); setTimeout(() => b.classList.remove('nudge'), 500); hint('اضغط مطوّل على بانانا 🍌'); }
+};
+['pointerup', 'pointercancel'].forEach((e) => document.addEventListener(e, bananaUp));
+FX.opts.noAnimals = LS.get('noAnimals') === 1;
 $app.addEventListener('click', (ev) => {
   const t = ev.target.closest('[data-shop],[data-ptab],[data-stab],[data-ttl],[data-stg],[data-sw],[data-pvc],[data-mc],[data-mr],[data-fd],[data-fx],[data-inv],[data-ij],[data-ix],[data-ro],[data-rc],[data-rk],[data-fr],[data-pin],[data-ph],[data-tb],[data-av],[data-lp],[data-gr],[data-go],[data-seg],[data-act-ui],[data-a],[data-ui],[data-slot],[data-pile],[data-target],[data-player],[data-option],[data-clear],[data-delegate],[data-extra],[data-sheet],[data-close],[data-lobby]');
   if (!t) return;
   const d = t.dataset;
-  if (ui.gated && ui.screen === 'game' && ((d.a && d.a !== 'next') || d.pile || d.slot || d.extra != null || d.option || d.target || d.player || d.clear || d.delegate || d.gr || ['snap-mode', 'guard-mode', 'extra-throw', 'observe-ok', 'multi-ok', 'selfg', 'gr1'].includes(d.ui))) return;
+  if (ui.gated && ui.screen === 'game' && ((d.a && d.a !== 'next') || d.pile || d.slot || d.extra != null || d.option || d.target || d.player || d.clear || d.delegate || d.gr || ['snap-mode', 'guard-mode', 'leave-me', 'extra-throw', 'observe-ok', 'multi-ok', 'selfg', 'gr1'].includes(d.ui))) return;
   if (t.tagName === 'BUTTON' && !d.slot) sfx('tap');
   const nm = document.getElementById('nm');
   if (nm) { ui.name = nm.value.trim().slice(0, 14); LS.set('name', ui.name); PF.setName(ui.name); }
@@ -2219,7 +2259,8 @@ $app.addEventListener('click', (ev) => {
     return send({ t: d.a });
   }
   if (d.ui === 'snap-mode') { ui.sel = ui.sel.mode === 'snap' ? {} : { ...ui.sel, mode: 'snap' }; return render(); }
-  if (d.ui === 'guard-mode') { ui.sel = { mode: 'guard' }; return render(); }
+  if (d.ui === 'guard-mode') { ui.sel = { mode: 'guard' }; send({ t: 'wait' }); return render(); }
+  if (d.ui === 'leave-me') return send({ t: 'delegate', who: ui.me });
   if (d.ui === 'guard-cancel') { ui.sel = {}; return render(); }
   if (d.ui === 'daily') { const pay = PF.claimDaily(); if (pay) { sfx('gift'); coinBurst(t, pay); } ui.sheet = null; return render(); }
   if (d.ui === 'signin') return PF.signIn();
@@ -2239,6 +2280,7 @@ $app.addEventListener('click', (ev) => {
   if (d.ui === 'pv-buy') { ui.buyId = ui.pvId; ui.sheet = 'buy'; return render(); }
   if (d.ui === 'buy-yes') { const r = PF.buy(ui.buyId); if (r.ok) { sfx('gift'); ui.sheet = null; } return render(); }
   if (d.ui === 'sound') { setSound(!soundOn()); if (soundOn()) sfx('tap'); return render(); }
+  if (d.ui === 'animals') { FX.opts.noAnimals = !FX.opts.noAnimals; LS.set('noAnimals', FX.opts.noAnimals ? 1 : 0); return render(); }
   if (d.ui === 'share-code') { const c = ui.conn && ui.conn.room; if (c) { const t = `تعالى نلعب بانانا 🍌\nدوس على اللينك وهتدخل الأوضة على طول:\n${location.origin}${location.pathname}?room=${c}`; if (navigator.share) navigator.share({ text: t }).catch(() => {}); else if (navigator.clipboard) navigator.clipboard.writeText(t).then(() => { log('الكود اتنسخ'); render(); }).catch(() => {}); } return; }
   if (d.ui === 'selfg') { ui.sel = ui.sel.mode === 'selfg' ? {} : { mode: 'selfg' }; return render(); }
   if (d.ui === 'gr1') { ui.sel = ui.sel.mode === 'gr1' ? {} : { mode: 'gr1' }; return render(); }

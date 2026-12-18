@@ -1,7 +1,7 @@
 // "ازاي تلعب": a real game against 3 robots where every card is laid in a set
 // order and every robot move is written in advance, so the coach can explain
 // each idea at the right moment. The player can only do the move the coach asks for.
-import { Host } from './host.js?v=82';
+import { Host } from './host.js?v=85';
 
 // Cards in the order they come off the pile: 4 each (me, then robot 1, 2, 3),
 // the floor card, then every draw of the game in turn order.
@@ -131,7 +131,7 @@ export class TutorialHost extends Host {
       case 4: return p.kind === 'hold' && { text: 'ده <b>٢٥</b> — أكبر كارت في اللعبة! 😱<br>الأرقام الكبيرة <b>ارميها على الأرض</b>. دوس <b>«ارمي»</b>.', hl: '[data-a="throw"]', allow: (a) => a.t === 'throw', next: 5 };
       case 5: return p.kind === 'turn' && { text: 'الكارت اللي على الأرض ده <b>أمر</b> 🪄 — الأوامر <b>لونها أصفر وعليها علامة</b>.<br><b>مينفعش تاخد أمر من الأرض.</b> الأوامر بتشتغل بس لما تسحبها من الكومة وترميها.<br>اسحب من الكومة.', hl: '[data-pile="deck"]', allow: (a) => a.t === 'draw', next: 6 };
       case 6: return p.kind === 'hold' && { text: '<b>صفر!</b> أحسن رقم 🤩<br>حطه مكان <b>آخر كارت</b> (الرابع) اللي لسه مش عارفه.', hl: `[data-slot="${s3}"]`, allow: (a) => a.t === 'keep' && a.slotId === s3, next: 7 };
-      case 7: return p.kind === 'turn' && { text: 'كروتك: ٢ و ١ و ٠ = <b>٣ بس</b> — أقل من الكل!<br>لما تحس إن مجموعك صغير خالص دوس <b>«بانانا!»</b> 🍌<br>كل واحد هياخد <b>دور أخير</b>، وبعدين الكل يكشف كروته.', hl: '[data-a="banana"]', allow: (a) => a.t === 'banana', next: 8 };
+      case 7: return p.kind === 'turn' && { text: 'كروتك: ٢ و ١ و ٠ = <b>٣ بس</b> — أقل من الكل!<br>لما تحس إن مجموعك صغير خالص <b>اضغط مطوّل</b> على زرار <b>بانانا</b> 🍌<br>كل واحد هياخد <b>دور أخير</b>، وبعدين الكل يكشف كروته.', hl: '.banana-btn', allow: (a) => a.t === 'banana', next: 8 };
       default: return null;
     }
   }
