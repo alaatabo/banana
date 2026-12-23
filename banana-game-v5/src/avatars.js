@@ -4,6 +4,7 @@ export const CHARS = {
   girl: { name: 'البنت', price: 0, dances: ['girl', 'girl2'] },
   boy: { name: 'الولد', price: 0, dances: ['boy'] },
   monkey: { name: 'القرد الروش', price: 9000, dances: ['monkey'] },
+  harry: { name: 'هاري', price: 18000, dances: ['harry'], sound: 'chars/harry-dance.mp3', rate: 1 },
   star: { name: 'الماجيكو', price: 30000, dances: ['star'], legend: true, wide: true },
   // won only by beating the secret stage of Banana's Journey; never sold
   king: { name: 'ملك الغابة الحقيقي', price: 0, dances: ['king'], legend: true, exclusive: true, sound: 'chars/king-dance.mp3', rate: 1, noCrowd: true },

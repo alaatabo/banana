@@ -1,4 +1,4 @@
-import { WINTER } from './season.js?v=85';
+import { WINTER } from './season.js?v=87';
 // Original card art (SVG), drawn in code. A banana character family:
 // each card has its own banana with a prop that hints at its effect.
 
